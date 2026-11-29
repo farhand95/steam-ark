@@ -1,0 +1,11 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# Environment secrets
+.env
+.env.local
+.env.*.local
+.dev.vars
+worker/node_modules/
+worker/.wrangler/

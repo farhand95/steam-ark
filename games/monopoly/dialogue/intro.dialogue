@@ -1,0 +1,14 @@
+~ start
+Banker: Welcome to Monopoly! Tap or click anywhere to advance.
+- Roll the dice => roll_ready
+- Inspect rules => rules
+- Close => END
+
+~ roll_ready
+Banker: Good luck on your first turn!
+=> END
+
+~ rules
+Banker: Buy properties, collect rent, and watch your cash reserves.
+Banker: If your cash drops low, the tension vignette filter will warn you.
+=> END

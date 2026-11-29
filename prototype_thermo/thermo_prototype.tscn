@@ -1,0 +1,529 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://prototype_thermo/thermo_prototype.gd" id="1_main"]
+[ext_resource type="Script" path="res://prototype_thermo/thermo_board_3d.gd" id="2_board3d"]
+
+[node name="Main" type="Node"]
+script = ExtResource("1_main")
+
+[node name="World3D" type="Node3D" parent="."]
+
+[node name="Camera3D" type="Camera3D" parent="World3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, -4.5, 10)
+projection = 1
+size = 8.0
+near = 0.1
+far = 50.0
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="World3D"]
+transform = Transform3D(0.866025, -0.25, 0.433013, 0, 0.866025, 0.5, -0.5, -0.433013, 0.75, 4, 3, 8)
+light_energy = 1.2
+shadow_enabled = false
+
+[node name="Board3D" type="Node3D" parent="World3D"]
+script = ExtResource("2_board3d")
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="PopupLayer" type="Control" parent="UI"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TopBar" type="HBoxContainer" parent="UI"]
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 14.0
+offset_top = 8.0
+offset_right = -14.0
+offset_bottom = 48.0
+grow_horizontal = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="HubButton" type="Button" parent="UI/TopBar"]
+custom_minimum_size = Vector2(84, 38)
+layout_mode = 2
+text = "Hub"
+
+[node name="RoundLabel" type="Label" parent="UI/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "S1 · R1/3"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PowerLabel" type="Label" parent="UI/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Power: 0"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="TickLabel" type="Label" parent="UI/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Tick: 0/20"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="QuotaLabel" type="Label" parent="UI/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Quota: 20"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ContinueBanner" type="Button" parent="UI"]
+visible = false
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -195.0
+offset_top = 54.0
+offset_right = 195.0
+offset_bottom = 100.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.4, 1, 0.55, 1)
+text = "Quota Met! Continue to Draft →"
+
+[node name="LeftPanelContainer" type="VBoxContainer" parent="UI"]
+offset_left = 14.0
+offset_top = 56.0
+offset_right = 274.0
+offset_bottom = 520.0
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="LeftToggleButton" type="Button" parent="UI/LeftPanelContainer"]
+custom_minimum_size = Vector2(96, 36)
+layout_mode = 2
+size_flags_horizontal = 0
+text = "Info <<"
+
+[node name="LeftPanel" type="PanelContainer" parent="UI/LeftPanelContainer"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="VBox" type="VBoxContainer" parent="UI/LeftPanelContainer/LeftPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TooltipLabel" type="Label" parent="UI/LeftPanelContainer/LeftPanel/VBox"]
+layout_mode = 2
+text = "[Water Tank]
+Spawns 1 Water packet on Tick 1."
+autowrap_mode = 3
+
+[node name="HSeparator" type="HSeparator" parent="UI/LeftPanelContainer/LeftPanel/VBox"]
+layout_mode = 2
+
+[node name="UpgradesLabel" type="Label" parent="UI/LeftPanelContainer/LeftPanel/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+text = "Room: 6x6"
+autowrap_mode = 3
+
+[node name="RightActionRail" type="VBoxContainer" parent="UI"]
+anchors_preset = 11
+anchor_left = 1.0
+anchor_top = 0.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -184.0
+offset_top = 58.0
+offset_right = -14.0
+offset_bottom = -84.0
+grow_horizontal = 0
+grow_vertical = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="SpeedAudioRow" type="HBoxContainer" parent="UI/RightActionRail"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SpeedButton" type="Button" parent="UI/RightActionRail/SpeedAudioRow"]
+custom_minimum_size = Vector2(76, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "1x"
+
+[node name="MuteButton" type="Button" parent="UI/RightActionRail/SpeedAudioRow"]
+custom_minimum_size = Vector2(84, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "SFX On"
+
+[node name="RotateButton" type="Button" parent="UI/RightActionRail"]
+custom_minimum_size = Vector2(160, 50)
+layout_mode = 2
+toggle_mode = true
+text = "Rotate"
+
+[node name="EraseButton" type="Button" parent="UI/RightActionRail"]
+custom_minimum_size = Vector2(160, 50)
+layout_mode = 2
+toggle_mode = true
+text = "Erase"
+
+[node name="RunResetButton" type="Button" parent="UI/RightActionRail"]
+custom_minimum_size = Vector2(160, 58)
+layout_mode = 2
+text = "RUN"
+
+[node name="DropButton" type="Button" parent="UI/RightActionRail"]
+visible = false
+custom_minimum_size = Vector2(160, 46)
+layout_mode = 2
+text = "+ Drop"
+
+[node name="UtilityRow" type="HBoxContainer" parent="UI/RightActionRail"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="LoadLoopButton" type="Button" parent="UI/RightActionRail/UtilityRow"]
+custom_minimum_size = Vector2(80, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Test Loop"
+
+[node name="SandboxButton" type="Button" parent="UI/RightActionRail/UtilityRow"]
+custom_minimum_size = Vector2(80, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Sandbox"
+
+[node name="BottomPartBar" type="ScrollContainer" parent="UI"]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 14.0
+offset_top = -74.0
+offset_right = -14.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 0
+horizontal_scroll_mode = 1
+vertical_scroll_mode = 0
+
+[node name="PartButtons" type="HBoxContainer" parent="UI/BottomPartBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="DraftOverlay" type="ColorRect" parent="UI"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.04, 0.05, 0.08, 0.78)
+
+[node name="Panel" type="PanelContainer" parent="UI/DraftOverlay"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -380.0
+offset_top = -175.0
+offset_right = 380.0
+offset_bottom = 175.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="UI/DraftOverlay/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="UI/DraftOverlay/Panel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+text = "Round Cleared! Pick 1 of 3"
+horizontal_alignment = 1
+
+[node name="Cards" type="HBoxContainer" parent="UI/DraftOverlay/Panel/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="RerollButton" type="Button" parent="UI/DraftOverlay/Panel/VBox"]
+custom_minimum_size = Vector2(200, 46)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Reroll (1 Left)"
+
+[node name="GuildRewardOverlay" type="ColorRect" parent="UI"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.04, 0.06, 0.08, 0.84)
+
+[node name="Panel" type="PanelContainer" parent="UI/GuildRewardOverlay"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -390.0
+offset_top = -165.0
+offset_right = 390.0
+offset_bottom = 165.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="UI/GuildRewardOverlay/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="UI/GuildRewardOverlay/Panel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "Stage Cleared! Pick 1 Guild Reward"
+horizontal_alignment = 1
+
+[node name="Cards" type="HBoxContainer" parent="UI/GuildRewardOverlay/Panel/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="FailOverlay" type="ColorRect" parent="UI"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.1, 0.04, 0.04, 0.82)
+
+[node name="Panel" type="PanelContainer" parent="UI/FailOverlay"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -230.0
+offset_top = -110.0
+offset_right = 230.0
+offset_bottom = 110.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="UI/FailOverlay/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="Title" type="Label" parent="UI/FailOverlay/Panel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 34
+text = "Quota Missed!"
+horizontal_alignment = 1
+
+[node name="InfoLabel" type="Label" parent="UI/FailOverlay/Panel/VBox"]
+layout_mode = 2
+text = "Scored 0 / Quota 20"
+horizontal_alignment = 1
+
+[node name="Buttons" type="HBoxContainer" parent="UI/FailOverlay/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="RetryButton" type="Button" parent="UI/FailOverlay/Panel/VBox/Buttons"]
+custom_minimum_size = Vector2(140, 46)
+layout_mode = 2
+text = "Retry Round"
+
+[node name="HubReturnButton" type="Button" parent="UI/FailOverlay/Panel/VBox/Buttons"]
+custom_minimum_size = Vector2(140, 46)
+layout_mode = 2
+text = "Ark Hub"
+
+[node name="HubOverlay" type="ColorRect" parent="UI"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.04, 0.07, 0.9)
+
+[node name="Panel" type="PanelContainer" parent="UI/HubOverlay"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -540.0
+offset_top = -325.0
+offset_right = 540.0
+offset_bottom = 325.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="UI/HubOverlay/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="UI/HubOverlay/Panel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "ARK HUB — WORK ORDERS & TOOLBOX"
+horizontal_alignment = 1
+
+[node name="RepLabel" type="Label" parent="UI/HubOverlay/Panel/VBox"]
+layout_mode = 2
+text = "Ark Credits: 0  |  Rep — Overclockers: 0  |  Growers: 0  |  Breachers: 0"
+horizontal_alignment = 1
+
+[node name="IdleRow" type="HBoxContainer" parent="UI/HubOverlay/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="IdleRateLabel" type="Label" parent="UI/HubOverlay/Panel/VBox/IdleRow"]
+layout_mode = 2
+text = "Home Rate: 0.0 Credits/min (Cap: 4h)"
+vertical_alignment = 1
+
+[node name="CollectButton" type="Button" parent="UI/HubOverlay/Panel/VBox/IdleRow"]
+custom_minimum_size = Vector2(210, 40)
+layout_mode = 2
+text = "Collect (+0 Credits)"
+
+[node name="StagesRow" type="HBoxContainer" parent="UI/HubOverlay/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="ToolboxLabel" type="Label" parent="UI/HubOverlay/Panel/VBox"]
+layout_mode = 2
+text = "Mechanic's Toolbox (Click owned parts below to pack):"
+
+[node name="ToolboxRow" type="HBoxContainer" parent="UI/HubOverlay/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="SlotsBox" type="HBoxContainer" parent="UI/HubOverlay/Panel/VBox/ToolboxRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="PermPartsRow" type="HBoxContainer" parent="UI/HubOverlay/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="FooterRow" type="HBoxContainer" parent="UI/HubOverlay/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="StartContractButton" type="Button" parent="UI/HubOverlay/Panel/VBox/FooterRow"]
+custom_minimum_size = Vector2(180, 48)
+layout_mode = 2
+text = "Start Contract"
+
+[node name="HomeWorkshopButton" type="Button" parent="UI/HubOverlay/Panel/VBox/FooterRow"]
+custom_minimum_size = Vector2(180, 48)
+layout_mode = 2
+text = "Home Workshop"
+
+[node name="ArkShopButton" type="Button" parent="UI/HubOverlay/Panel/VBox/FooterRow"]
+custom_minimum_size = Vector2(160, 48)
+layout_mode = 2
+text = "Ark Shop"
+
+[node name="AddIdleHourButton" type="Button" parent="UI/HubOverlay/Panel/VBox/FooterRow"]
+custom_minimum_size = Vector2(120, 44)
+layout_mode = 2
+text = "+1h Idle"
+
+[node name="ResetSaveButton" type="Button" parent="UI/HubOverlay/Panel/VBox/FooterRow"]
+custom_minimum_size = Vector2(120, 44)
+layout_mode = 2
+text = "Reset Save"
+
+[node name="ShopOverlay" type="ColorRect" parent="UI"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.04, 0.07, 0.92)
+
+[node name="Panel" type="PanelContainer" parent="UI/ShopOverlay"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -460.0
+offset_top = -270.0
+offset_right = 460.0
+offset_bottom = 270.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="UI/ShopOverlay/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="UI/ShopOverlay/Panel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+text = "ARK UPGRADE SHOP"
+horizontal_alignment = 1
+
+[node name="CreditsLabel" type="Label" parent="UI/ShopOverlay/Panel/VBox"]
+layout_mode = 2
+text = "Ark Credits: 0"
+horizontal_alignment = 1
+
+[node name="UpgradesHeader" type="Label" parent="UI/ShopOverlay/Panel/VBox"]
+layout_mode = 2
+text = "Upgrades:"
+
+[node name="UpgradesRow" type="HBoxContainer" parent="UI/ShopOverlay/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="ThemesHeader" type="Label" parent="UI/ShopOverlay/Panel/VBox"]
+layout_mode = 2
+text = "Workshop Themes:"
+
+[node name="ThemesRow" type="HBoxContainer" parent="UI/ShopOverlay/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="BackToHubButton" type="Button" parent="UI/ShopOverlay/Panel/VBox"]
+custom_minimum_size = Vector2(180, 46)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Back to Hub"

@@ -1,0 +1,104 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://games/monopoly/scenes/main.gd" id="1_main"]
+[ext_resource type="Script" path="res://games/monopoly/systems/game_manager.gd" id="2_gm"]
+[ext_resource type="Script" path="res://games/monopoly/systems/board/board_manager.gd" id="3_board"]
+[ext_resource type="Script" path="res://systems/dialogue/dialogue_runner.gd" id="4_dlgrun"]
+[ext_resource type="PackedScene" path="res://ui/vignette/vignette.tscn" id="5_vignette"]
+
+[node name="Main" type="Node2D"]
+script = ExtResource("1_main")
+
+[node name="GameManager" type="Node" parent="."]
+script = ExtResource("2_gm")
+
+[node name="BoardManager" type="Node" parent="."]
+script = ExtResource("3_board")
+
+[node name="DialogueRunner" type="Node" parent="."]
+script = ExtResource("4_dlgrun")
+
+[node name="Board2D" type="Node2D" parent="."]
+
+[node name="UILayer" type="CanvasLayer" parent="."]
+
+[node name="HUD" type="Control" parent="UILayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TopBar" type="HBoxContainer" parent="UILayer/HUD"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 24.0
+offset_top = 24.0
+offset_right = -24.0
+offset_bottom = 64.0
+grow_horizontal = 2
+theme_override_constants/separation = 24
+
+[node name="CashLabel" type="Label" parent="UILayer/HUD/TopBar"]
+layout_mode = 2
+text = "Cash: $1500"
+
+[node name="TurnLabel" type="Label" parent="UILayer/HUD/TopBar"]
+layout_mode = 2
+text = "Turn: 1"
+
+[node name="StatusLabel" type="Label" parent="UILayer/HUD"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -220.0
+offset_top = -20.0
+offset_right = 220.0
+offset_bottom = 20.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "Tap Roll Dice or Test Dialogue"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BottomActions" type="HBoxContainer" parent="UILayer/HUD"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -88.0
+offset_right = -24.0
+offset_bottom = -24.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="RollButton" type="Button" parent="UILayer/HUD/BottomActions"]
+custom_minimum_size = Vector2(140, 56)
+layout_mode = 2
+text = "Roll Dice"
+
+[node name="DialogueButton" type="Button" parent="UILayer/HUD/BottomActions"]
+custom_minimum_size = Vector2(160, 56)
+layout_mode = 2
+text = "Test Dialogue"
+
+[node name="VignetteButton" type="Button" parent="UILayer/HUD/BottomActions"]
+custom_minimum_size = Vector2(160, 56)
+layout_mode = 2
+text = "Toggle Filter"
+
+[node name="Vignette" parent="UILayer" instance=ExtResource("5_vignette")]
+
+[connection signal="pressed" from="UILayer/HUD/BottomActions/RollButton" to="." method="_on_roll_button_pressed"]
+[connection signal="pressed" from="UILayer/HUD/BottomActions/DialogueButton" to="." method="_on_dialogue_button_pressed"]
+[connection signal="pressed" from="UILayer/HUD/BottomActions/VignetteButton" to="." method="_on_vignette_button_pressed"]

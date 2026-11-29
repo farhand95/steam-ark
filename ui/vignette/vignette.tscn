@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://ui/vignette/vignette.gdshader" id="1_shader"]
+[ext_resource type="Script" path="res://ui/vignette/vignette.gd" id="2_script"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_vignette"]
+shader = ExtResource("1_shader")
+shader_parameter/vignette_color = Color(0, 0, 0, 1)
+shader_parameter/inner_radius = 0.65
+shader_parameter/outer_radius = 1.35
+shader_parameter/max_alpha = 0.6
+shader_parameter/intensity = 0.0
+shader_parameter/pulse_speed = 3.0
+shader_parameter/pulse_intensity = 0.12
+
+[node name="Vignette" type="ColorRect"]
+visible = false
+material = SubResource("ShaderMaterial_vignette")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("2_script")
