@@ -1,4 +1,4 @@
-class_name ThermoProfile
+class_name ProfileStore
 extends RefCounted
 
 ## Persistent player meta-progression saved to user://thermo_profile.json.
@@ -30,12 +30,11 @@ func _init() -> void:
 func _apply_defaults() -> void:
 	permanent_inventory = {
 		"water_tank": 1,
+		"pump": 1,
 		"boiler": 1,
 		"condenser": 1,
 		"turbine": 1,
-		"angled_pipe": 2,
-		"pipe": 1,
-		"splitter": 0,
+		"pipe": 3,
 		"pressure_valve": 0,
 		"overclock_boiler": 0,
 	}
@@ -101,6 +100,8 @@ func sanitize_toolbox() -> void:
 	for pid in selected_toolbox:
 		if valid.size() >= toolbox_slots:
 			break
+		if not PartRegistry.PART_DEFS.has(pid):
+			continue
 		var cur_used := int(used.get(pid, 0))
 		if cur_used < get_permanent_stock(pid):
 			valid.append(pid)
@@ -186,7 +187,14 @@ func load_profile() -> void:
 	var raw_inv: Variant = data.get("permanent_inventory", {})
 	if raw_inv is Dictionary:
 		for pid in raw_inv.keys():
-			permanent_inventory[str(pid)] = int(raw_inv[pid])
+			var pid_str := str(pid)
+			var val := int(raw_inv[pid])
+			if pid_str == "angled_pipe" or pid_str == "t_pipe" or pid_str == "junction" or pid_str == "check_valve":
+				continue
+			if PartRegistry.PART_DEFS.has(pid_str):
+				permanent_inventory[pid_str] = val
+		if int(permanent_inventory.get("pipe", 0)) < 3:
+			permanent_inventory["pipe"] = 3
 
 	toolbox_slots = clampi(int(data.get("toolbox_slots", 3)), 3, 5)
 
@@ -202,22 +210,22 @@ func load_profile() -> void:
 			if raw_rep.has(g):
 				guild_rep[g] = int(raw_rep[g])
 
-	highest_stage_unlocked = clampi(int(data.get("highest_stage_unlocked", 1)), 1, 3)
+	highest_stage_unlocked = clampi(int(data.get("highest_stage_unlocked", 1)), 1, PartRegistry.STAGES.size())
 	home_board_json = str(data.get("home_board_json", ""))
 
 	credits = maxi(0, int(data.get("credits", 0)))
 	home_power_benchmark = maxi(0, int(data.get("home_power_benchmark", 0)))
 	home_credits_per_min = maxf(0.0, float(data.get("home_credits_per_min", 0.0)))
-	var saved_claim := int(data.get("last_claim_unix", 0))
-	if saved_claim > 0:
-		last_claim_unix = saved_claim
+	last_claim_unix = int(data.get("last_claim_unix", Time.get_unix_time_from_system()))
 	bonus_rerolls = clampi(int(data.get("bonus_rerolls", 0)), 0, 2)
 
+	unlocked_themes.clear()
 	var raw_themes: Variant = data.get("unlocked_themes", ["default"])
 	if raw_themes is Array:
-		unlocked_themes.clear()
 		for t in raw_themes:
-			unlocked_themes.append(str(t))
+			var ts := str(t)
+			if not unlocked_themes.has(ts):
+				unlocked_themes.append(ts)
 	if not unlocked_themes.has("default"):
 		unlocked_themes.append("default")
 

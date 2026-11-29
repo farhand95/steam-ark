@@ -1,31 +1,66 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dapsmihx23bwe"]
 
-[ext_resource type="Script" path="res://prototype_thermo/thermo_prototype.gd" id="1_main"]
-[ext_resource type="Script" path="res://prototype_thermo/thermo_board_3d.gd" id="2_board3d"]
+[ext_resource type="Script" uid="uid://c5410djju35dw" path="res://prototype_thermo/thermo_prototype.gd" id="1_main"]
+[ext_resource type="Script" uid="uid://oydsbdjqhmp5" path="res://prototype_thermo/view/board_view_3d.gd" id="2_board3d"]
+[ext_resource type="Shader" uid="uid://dnokx73j6wa3v" path="res://shaders/edge_detection.gdshader" id="3_edge"]
 
-[node name="Main" type="Node"]
+[sub_resource type="QuadMesh" id="QuadMesh_pixel_outline"]
+flip_faces = true
+size = Vector2(2, 2)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_pixel_outline"]
+render_priority = -10
+shader = ExtResource("3_edge")
+shader_parameter/lightIntensity = 1.25
+shader_parameter/lineAlpha = 0.7
+shader_parameter/useLighting = false
+shader_parameter/lineHighlight = 0.2
+shader_parameter/lineShadow = 0.55
+
+[node name="Main" type="Node" unique_id=626255513]
 script = ExtResource("1_main")
 
-[node name="World3D" type="Node3D" parent="."]
+[node name="WorldViewportContainer" type="SubViewportContainer" parent="." unique_id=846151111]
+texture_filter = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+stretch = true
+stretch_shrink = 4
 
-[node name="Camera3D" type="Camera3D" parent="World3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, -4.5, 10)
+[node name="WorldViewport" type="SubViewport" parent="WorldViewportContainer" unique_id=57290439]
+handle_input_locally = false
+size = Vector2i(320, 180)
+render_target_update_mode = 4
+
+[node name="World3D" type="Node3D" parent="WorldViewportContainer/WorldViewport" unique_id=1053345789]
+
+[node name="Camera3D" type="Camera3D" parent="WorldViewportContainer/WorldViewport/World3D" unique_id=1626809761]
+transform = Transform3D(0.937097, -0.114987, -0.329523, 0, 0.944149, -0.32952, 0.349069, 0.308792, 0.884759, -2.0905, 2.0904, 17.6952)
 projection = 1
-size = 8.0
+size = 9.0
 near = 0.1
-far = 50.0
+far = 80.0
 
-[node name="DirectionalLight3D" type="DirectionalLight3D" parent="World3D"]
+[node name="PixelOutlineQuad" type="MeshInstance3D" parent="WorldViewportContainer/WorldViewport/World3D/Camera3D" unique_id=865302254]
+cast_shadow = 0
+extra_cull_margin = 16384.0
+mesh = SubResource("QuadMesh_pixel_outline")
+surface_material_override/0 = SubResource("ShaderMaterial_pixel_outline")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="WorldViewportContainer/WorldViewport/World3D" unique_id=1963668413]
 transform = Transform3D(0.866025, -0.25, 0.433013, 0, 0.866025, 0.5, -0.5, -0.433013, 0.75, 4, 3, 8)
 light_energy = 1.2
-shadow_enabled = false
 
-[node name="Board3D" type="Node3D" parent="World3D"]
+[node name="Board3D" type="Node3D" parent="WorldViewportContainer/WorldViewport/World3D" unique_id=95847672]
 script = ExtResource("2_board3d")
 
-[node name="UI" type="CanvasLayer" parent="."]
+[node name="UI" type="CanvasLayer" parent="." unique_id=1556385302]
 
-[node name="PopupLayer" type="Control" parent="UI"]
+[node name="PopupLayer" type="Control" parent="UI" unique_id=546819356]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -34,7 +69,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="TopBar" type="HBoxContainer" parent="UI"]
+[node name="TopBar" type="HBoxContainer" parent="UI" unique_id=1611242685]
 anchors_preset = 10
 anchor_right = 1.0
 offset_left = 14.0
@@ -45,40 +80,47 @@ grow_horizontal = 2
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="HubButton" type="Button" parent="UI/TopBar"]
+[node name="HubButton" type="Button" parent="UI/TopBar" unique_id=861720090]
 custom_minimum_size = Vector2(84, 38)
 layout_mode = 2
 text = "Hub"
 
-[node name="RoundLabel" type="Label" parent="UI/TopBar"]
+[node name="RoundLabel" type="Label" parent="UI/TopBar" unique_id=734528077]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "S1 · R1/3"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="PowerLabel" type="Label" parent="UI/TopBar"]
+[node name="PowerLabel" type="Label" parent="UI/TopBar" unique_id=1861275869]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Power: 0"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="TickLabel" type="Label" parent="UI/TopBar"]
+[node name="TickLabel" type="Label" parent="UI/TopBar" unique_id=383522811]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Tick: 0/20"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="QuotaLabel" type="Label" parent="UI/TopBar"]
+[node name="QuotaLabel" type="Label" parent="UI/TopBar" unique_id=1768363374]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Quota: 20"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="ContinueBanner" type="Button" parent="UI"]
+[node name="PixelButton" type="Button" parent="UI/TopBar" unique_id=1192331112]
+custom_minimum_size = Vector2(104, 38)
+layout_mode = 2
+toggle_mode = true
+button_pressed = true
+text = "Pixel: ON"
+
+[node name="ContinueBanner" type="Button" parent="UI" unique_id=453229033]
 visible = false
 anchors_preset = 5
 anchor_left = 0.5
@@ -91,7 +133,7 @@ grow_horizontal = 2
 theme_override_colors/font_color = Color(0.4, 1, 0.55, 1)
 text = "Quota Met! Continue to Draft →"
 
-[node name="LeftPanelContainer" type="VBoxContainer" parent="UI"]
+[node name="LeftPanelContainer" type="VBoxContainer" parent="UI" unique_id=1558258308]
 offset_left = 14.0
 offset_top = 56.0
 offset_right = 274.0
@@ -99,40 +141,39 @@ offset_bottom = 520.0
 mouse_filter = 2
 theme_override_constants/separation = 6
 
-[node name="LeftToggleButton" type="Button" parent="UI/LeftPanelContainer"]
+[node name="LeftToggleButton" type="Button" parent="UI/LeftPanelContainer" unique_id=1806087508]
 custom_minimum_size = Vector2(96, 36)
 layout_mode = 2
 size_flags_horizontal = 0
 text = "Info <<"
 
-[node name="LeftPanel" type="PanelContainer" parent="UI/LeftPanelContainer"]
+[node name="LeftPanel" type="PanelContainer" parent="UI/LeftPanelContainer" unique_id=1001645612]
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 
-[node name="VBox" type="VBoxContainer" parent="UI/LeftPanelContainer/LeftPanel"]
+[node name="VBox" type="VBoxContainer" parent="UI/LeftPanelContainer/LeftPanel" unique_id=1787254030]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="TooltipLabel" type="Label" parent="UI/LeftPanelContainer/LeftPanel/VBox"]
+[node name="TooltipLabel" type="Label" parent="UI/LeftPanelContainer/LeftPanel/VBox" unique_id=1356935253]
 layout_mode = 2
 text = "[Water Tank]
 Spawns 1 Water packet on Tick 1."
 autowrap_mode = 3
 
-[node name="HSeparator" type="HSeparator" parent="UI/LeftPanelContainer/LeftPanel/VBox"]
+[node name="HSeparator" type="HSeparator" parent="UI/LeftPanelContainer/LeftPanel/VBox" unique_id=112608967]
 layout_mode = 2
 
-[node name="UpgradesLabel" type="Label" parent="UI/LeftPanelContainer/LeftPanel/VBox"]
+[node name="UpgradesLabel" type="Label" parent="UI/LeftPanelContainer/LeftPanel/VBox" unique_id=371230057]
 layout_mode = 2
 size_flags_vertical = 3
 text = "Room: 6x6"
 autowrap_mode = 3
 
-[node name="RightActionRail" type="VBoxContainer" parent="UI"]
+[node name="RightActionRail" type="VBoxContainer" parent="UI" unique_id=135686563]
 anchors_preset = 11
 anchor_left = 1.0
-anchor_top = 0.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = -184.0
@@ -144,64 +185,70 @@ grow_vertical = 2
 theme_override_constants/separation = 8
 alignment = 1
 
-[node name="SpeedAudioRow" type="HBoxContainer" parent="UI/RightActionRail"]
+[node name="SpeedAudioRow" type="HBoxContainer" parent="UI/RightActionRail" unique_id=295963553]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="SpeedButton" type="Button" parent="UI/RightActionRail/SpeedAudioRow"]
+[node name="SpeedButton" type="Button" parent="UI/RightActionRail/SpeedAudioRow" unique_id=1650187718]
 custom_minimum_size = Vector2(76, 42)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "1x"
 
-[node name="MuteButton" type="Button" parent="UI/RightActionRail/SpeedAudioRow"]
+[node name="MuteButton" type="Button" parent="UI/RightActionRail/SpeedAudioRow" unique_id=1914573827]
 custom_minimum_size = Vector2(84, 42)
 layout_mode = 2
 size_flags_horizontal = 3
 toggle_mode = true
 text = "SFX On"
 
-[node name="RotateButton" type="Button" parent="UI/RightActionRail"]
+[node name="LayerButton" type="Button" parent="UI/RightActionRail" unique_id=1427310402]
+custom_minimum_size = Vector2(160, 44)
+layout_mode = 2
+toggle_mode = true
+text = "Layer: Machines"
+
+[node name="RotateButton" type="Button" parent="UI/RightActionRail" unique_id=679495803]
 custom_minimum_size = Vector2(160, 50)
 layout_mode = 2
 toggle_mode = true
 text = "Rotate"
 
-[node name="EraseButton" type="Button" parent="UI/RightActionRail"]
+[node name="EraseButton" type="Button" parent="UI/RightActionRail" unique_id=25857788]
 custom_minimum_size = Vector2(160, 50)
 layout_mode = 2
 toggle_mode = true
 text = "Erase"
 
-[node name="RunResetButton" type="Button" parent="UI/RightActionRail"]
+[node name="RunResetButton" type="Button" parent="UI/RightActionRail" unique_id=1775181536]
 custom_minimum_size = Vector2(160, 58)
 layout_mode = 2
 text = "RUN"
 
-[node name="DropButton" type="Button" parent="UI/RightActionRail"]
+[node name="DropButton" type="Button" parent="UI/RightActionRail" unique_id=260978512]
 visible = false
 custom_minimum_size = Vector2(160, 46)
 layout_mode = 2
 text = "+ Drop"
 
-[node name="UtilityRow" type="HBoxContainer" parent="UI/RightActionRail"]
+[node name="UtilityRow" type="HBoxContainer" parent="UI/RightActionRail" unique_id=1452130725]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="LoadLoopButton" type="Button" parent="UI/RightActionRail/UtilityRow"]
+[node name="LoadLoopButton" type="Button" parent="UI/RightActionRail/UtilityRow" unique_id=1576115817]
 custom_minimum_size = Vector2(80, 44)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Test Loop"
 
-[node name="SandboxButton" type="Button" parent="UI/RightActionRail/UtilityRow"]
+[node name="SandboxButton" type="Button" parent="UI/RightActionRail/UtilityRow" unique_id=99722048]
 custom_minimum_size = Vector2(80, 44)
 layout_mode = 2
 size_flags_horizontal = 3
 toggle_mode = true
 text = "Sandbox"
 
-[node name="BottomPartBar" type="ScrollContainer" parent="UI"]
+[node name="BottomPartBar" type="ScrollContainer" parent="UI" unique_id=713624650]
 anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
@@ -212,16 +259,15 @@ offset_right = -14.0
 offset_bottom = -10.0
 grow_horizontal = 2
 grow_vertical = 0
-horizontal_scroll_mode = 1
 vertical_scroll_mode = 0
 
-[node name="PartButtons" type="HBoxContainer" parent="UI/BottomPartBar"]
+[node name="PartButtons" type="HBoxContainer" parent="UI/BottomPartBar" unique_id=876071757]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_constants/separation = 8
 
-[node name="DraftOverlay" type="ColorRect" parent="UI"]
+[node name="DraftOverlay" type="ColorRect" parent="UI" unique_id=894110125]
 visible = false
 anchors_preset = 15
 anchor_right = 1.0
@@ -230,7 +276,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.04, 0.05, 0.08, 0.78)
 
-[node name="Panel" type="PanelContainer" parent="UI/DraftOverlay"]
+[node name="Panel" type="PanelContainer" parent="UI/DraftOverlay" unique_id=2111044990]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -244,29 +290,29 @@ offset_bottom = 175.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="VBox" type="VBoxContainer" parent="UI/DraftOverlay/Panel"]
+[node name="VBox" type="VBoxContainer" parent="UI/DraftOverlay/Panel" unique_id=1233951327]
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="Title" type="Label" parent="UI/DraftOverlay/Panel/VBox"]
+[node name="Title" type="Label" parent="UI/DraftOverlay/Panel/VBox" unique_id=262035239]
 layout_mode = 2
 theme_override_font_sizes/font_size = 32
 text = "Round Cleared! Pick 1 of 3"
 horizontal_alignment = 1
 
-[node name="Cards" type="HBoxContainer" parent="UI/DraftOverlay/Panel/VBox"]
+[node name="Cards" type="HBoxContainer" parent="UI/DraftOverlay/Panel/VBox" unique_id=1383500064]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="RerollButton" type="Button" parent="UI/DraftOverlay/Panel/VBox"]
+[node name="RerollButton" type="Button" parent="UI/DraftOverlay/Panel/VBox" unique_id=1671121688]
 custom_minimum_size = Vector2(200, 46)
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Reroll (1 Left)"
 
-[node name="GuildRewardOverlay" type="ColorRect" parent="UI"]
+[node name="GuildRewardOverlay" type="ColorRect" parent="UI" unique_id=696045269]
 visible = false
 anchors_preset = 15
 anchor_right = 1.0
@@ -275,7 +321,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.04, 0.06, 0.08, 0.84)
 
-[node name="Panel" type="PanelContainer" parent="UI/GuildRewardOverlay"]
+[node name="Panel" type="PanelContainer" parent="UI/GuildRewardOverlay" unique_id=1682272740]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -289,23 +335,23 @@ offset_bottom = 165.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="VBox" type="VBoxContainer" parent="UI/GuildRewardOverlay/Panel"]
+[node name="VBox" type="VBoxContainer" parent="UI/GuildRewardOverlay/Panel" unique_id=1942086737]
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="Title" type="Label" parent="UI/GuildRewardOverlay/Panel/VBox"]
+[node name="Title" type="Label" parent="UI/GuildRewardOverlay/Panel/VBox" unique_id=1300903173]
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 text = "Stage Cleared! Pick 1 Guild Reward"
 horizontal_alignment = 1
 
-[node name="Cards" type="HBoxContainer" parent="UI/GuildRewardOverlay/Panel/VBox"]
+[node name="Cards" type="HBoxContainer" parent="UI/GuildRewardOverlay/Panel/VBox" unique_id=1396876183]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 14
 alignment = 1
 
-[node name="FailOverlay" type="ColorRect" parent="UI"]
+[node name="FailOverlay" type="ColorRect" parent="UI" unique_id=1723047136]
 visible = false
 anchors_preset = 15
 anchor_right = 1.0
@@ -314,7 +360,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.1, 0.04, 0.04, 0.82)
 
-[node name="Panel" type="PanelContainer" parent="UI/FailOverlay"]
+[node name="Panel" type="PanelContainer" parent="UI/FailOverlay" unique_id=819425974]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -328,38 +374,38 @@ offset_bottom = 110.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="VBox" type="VBoxContainer" parent="UI/FailOverlay/Panel"]
+[node name="VBox" type="VBoxContainer" parent="UI/FailOverlay/Panel" unique_id=1977996444]
 layout_mode = 2
 theme_override_constants/separation = 16
 alignment = 1
 
-[node name="Title" type="Label" parent="UI/FailOverlay/Panel/VBox"]
+[node name="Title" type="Label" parent="UI/FailOverlay/Panel/VBox" unique_id=1711366240]
 layout_mode = 2
 theme_override_font_sizes/font_size = 34
 text = "Quota Missed!"
 horizontal_alignment = 1
 
-[node name="InfoLabel" type="Label" parent="UI/FailOverlay/Panel/VBox"]
+[node name="InfoLabel" type="Label" parent="UI/FailOverlay/Panel/VBox" unique_id=2146578135]
 layout_mode = 2
 text = "Scored 0 / Quota 20"
 horizontal_alignment = 1
 
-[node name="Buttons" type="HBoxContainer" parent="UI/FailOverlay/Panel/VBox"]
+[node name="Buttons" type="HBoxContainer" parent="UI/FailOverlay/Panel/VBox" unique_id=526225283]
 layout_mode = 2
 theme_override_constants/separation = 16
 alignment = 1
 
-[node name="RetryButton" type="Button" parent="UI/FailOverlay/Panel/VBox/Buttons"]
+[node name="RetryButton" type="Button" parent="UI/FailOverlay/Panel/VBox/Buttons" unique_id=1054494193]
 custom_minimum_size = Vector2(140, 46)
 layout_mode = 2
 text = "Retry Round"
 
-[node name="HubReturnButton" type="Button" parent="UI/FailOverlay/Panel/VBox/Buttons"]
+[node name="HubReturnButton" type="Button" parent="UI/FailOverlay/Panel/VBox/Buttons" unique_id=92982024]
 custom_minimum_size = Vector2(140, 46)
 layout_mode = 2
 text = "Ark Hub"
 
-[node name="HubOverlay" type="ColorRect" parent="UI"]
+[node name="HubOverlay" type="ColorRect" parent="UI" unique_id=1832883790]
 visible = false
 anchors_preset = 15
 anchor_right = 1.0
@@ -368,7 +414,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.03, 0.04, 0.07, 0.9)
 
-[node name="Panel" type="PanelContainer" parent="UI/HubOverlay"]
+[node name="Panel" type="PanelContainer" parent="UI/HubOverlay" unique_id=1531163854]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -382,91 +428,91 @@ offset_bottom = 325.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="VBox" type="VBoxContainer" parent="UI/HubOverlay/Panel"]
+[node name="VBox" type="VBoxContainer" parent="UI/HubOverlay/Panel" unique_id=1952998332]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="Title" type="Label" parent="UI/HubOverlay/Panel/VBox"]
+[node name="Title" type="Label" parent="UI/HubOverlay/Panel/VBox" unique_id=1000762074]
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 text = "ARK HUB — WORK ORDERS & TOOLBOX"
 horizontal_alignment = 1
 
-[node name="RepLabel" type="Label" parent="UI/HubOverlay/Panel/VBox"]
+[node name="RepLabel" type="Label" parent="UI/HubOverlay/Panel/VBox" unique_id=777757060]
 layout_mode = 2
 text = "Ark Credits: 0  |  Rep — Overclockers: 0  |  Growers: 0  |  Breachers: 0"
 horizontal_alignment = 1
 
-[node name="IdleRow" type="HBoxContainer" parent="UI/HubOverlay/Panel/VBox"]
+[node name="IdleRow" type="HBoxContainer" parent="UI/HubOverlay/Panel/VBox" unique_id=254209972]
 layout_mode = 2
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="IdleRateLabel" type="Label" parent="UI/HubOverlay/Panel/VBox/IdleRow"]
+[node name="IdleRateLabel" type="Label" parent="UI/HubOverlay/Panel/VBox/IdleRow" unique_id=925959351]
 layout_mode = 2
 text = "Home Rate: 0.0 Credits/min (Cap: 4h)"
 vertical_alignment = 1
 
-[node name="CollectButton" type="Button" parent="UI/HubOverlay/Panel/VBox/IdleRow"]
+[node name="CollectButton" type="Button" parent="UI/HubOverlay/Panel/VBox/IdleRow" unique_id=1610054229]
 custom_minimum_size = Vector2(210, 40)
 layout_mode = 2
 text = "Collect (+0 Credits)"
 
-[node name="StagesRow" type="HBoxContainer" parent="UI/HubOverlay/Panel/VBox"]
+[node name="StagesRow" type="HBoxContainer" parent="UI/HubOverlay/Panel/VBox" unique_id=1549499264]
 layout_mode = 2
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="ToolboxLabel" type="Label" parent="UI/HubOverlay/Panel/VBox"]
+[node name="ToolboxLabel" type="Label" parent="UI/HubOverlay/Panel/VBox" unique_id=1263241698]
 layout_mode = 2
 text = "Mechanic's Toolbox (Click owned parts below to pack):"
 
-[node name="ToolboxRow" type="HBoxContainer" parent="UI/HubOverlay/Panel/VBox"]
+[node name="ToolboxRow" type="HBoxContainer" parent="UI/HubOverlay/Panel/VBox" unique_id=188124144]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="SlotsBox" type="HBoxContainer" parent="UI/HubOverlay/Panel/VBox/ToolboxRow"]
+[node name="SlotsBox" type="HBoxContainer" parent="UI/HubOverlay/Panel/VBox/ToolboxRow" unique_id=1083853019]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 10
 alignment = 1
 
-[node name="PermPartsRow" type="HBoxContainer" parent="UI/HubOverlay/Panel/VBox"]
+[node name="PermPartsRow" type="HBoxContainer" parent="UI/HubOverlay/Panel/VBox" unique_id=1978080295]
 layout_mode = 2
 theme_override_constants/separation = 6
 alignment = 1
 
-[node name="FooterRow" type="HBoxContainer" parent="UI/HubOverlay/Panel/VBox"]
+[node name="FooterRow" type="HBoxContainer" parent="UI/HubOverlay/Panel/VBox" unique_id=1197479167]
 layout_mode = 2
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="StartContractButton" type="Button" parent="UI/HubOverlay/Panel/VBox/FooterRow"]
+[node name="StartContractButton" type="Button" parent="UI/HubOverlay/Panel/VBox/FooterRow" unique_id=1633727522]
 custom_minimum_size = Vector2(180, 48)
 layout_mode = 2
 text = "Start Contract"
 
-[node name="HomeWorkshopButton" type="Button" parent="UI/HubOverlay/Panel/VBox/FooterRow"]
+[node name="HomeWorkshopButton" type="Button" parent="UI/HubOverlay/Panel/VBox/FooterRow" unique_id=341793760]
 custom_minimum_size = Vector2(180, 48)
 layout_mode = 2
 text = "Home Workshop"
 
-[node name="ArkShopButton" type="Button" parent="UI/HubOverlay/Panel/VBox/FooterRow"]
+[node name="ArkShopButton" type="Button" parent="UI/HubOverlay/Panel/VBox/FooterRow" unique_id=249772377]
 custom_minimum_size = Vector2(160, 48)
 layout_mode = 2
 text = "Ark Shop"
 
-[node name="AddIdleHourButton" type="Button" parent="UI/HubOverlay/Panel/VBox/FooterRow"]
+[node name="AddIdleHourButton" type="Button" parent="UI/HubOverlay/Panel/VBox/FooterRow" unique_id=1746265248]
 custom_minimum_size = Vector2(120, 44)
 layout_mode = 2
 text = "+1h Idle"
 
-[node name="ResetSaveButton" type="Button" parent="UI/HubOverlay/Panel/VBox/FooterRow"]
+[node name="ResetSaveButton" type="Button" parent="UI/HubOverlay/Panel/VBox/FooterRow" unique_id=852699830]
 custom_minimum_size = Vector2(120, 44)
 layout_mode = 2
 text = "Reset Save"
 
-[node name="ShopOverlay" type="ColorRect" parent="UI"]
+[node name="ShopOverlay" type="ColorRect" parent="UI" unique_id=2002680717]
 visible = false
 anchors_preset = 15
 anchor_right = 1.0
@@ -475,7 +521,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.03, 0.04, 0.07, 0.92)
 
-[node name="Panel" type="PanelContainer" parent="UI/ShopOverlay"]
+[node name="Panel" type="PanelContainer" parent="UI/ShopOverlay" unique_id=284199869]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -489,40 +535,40 @@ offset_bottom = 270.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="VBox" type="VBoxContainer" parent="UI/ShopOverlay/Panel"]
+[node name="VBox" type="VBoxContainer" parent="UI/ShopOverlay/Panel" unique_id=245372154]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Title" type="Label" parent="UI/ShopOverlay/Panel/VBox"]
+[node name="Title" type="Label" parent="UI/ShopOverlay/Panel/VBox" unique_id=342504788]
 layout_mode = 2
 theme_override_font_sizes/font_size = 30
 text = "ARK UPGRADE SHOP"
 horizontal_alignment = 1
 
-[node name="CreditsLabel" type="Label" parent="UI/ShopOverlay/Panel/VBox"]
+[node name="CreditsLabel" type="Label" parent="UI/ShopOverlay/Panel/VBox" unique_id=1152419945]
 layout_mode = 2
 text = "Ark Credits: 0"
 horizontal_alignment = 1
 
-[node name="UpgradesHeader" type="Label" parent="UI/ShopOverlay/Panel/VBox"]
+[node name="UpgradesHeader" type="Label" parent="UI/ShopOverlay/Panel/VBox" unique_id=1475393048]
 layout_mode = 2
 text = "Upgrades:"
 
-[node name="UpgradesRow" type="HBoxContainer" parent="UI/ShopOverlay/Panel/VBox"]
+[node name="UpgradesRow" type="HBoxContainer" parent="UI/ShopOverlay/Panel/VBox" unique_id=1702084588]
 layout_mode = 2
 theme_override_constants/separation = 10
 alignment = 1
 
-[node name="ThemesHeader" type="Label" parent="UI/ShopOverlay/Panel/VBox"]
+[node name="ThemesHeader" type="Label" parent="UI/ShopOverlay/Panel/VBox" unique_id=1820200663]
 layout_mode = 2
 text = "Workshop Themes:"
 
-[node name="ThemesRow" type="HBoxContainer" parent="UI/ShopOverlay/Panel/VBox"]
+[node name="ThemesRow" type="HBoxContainer" parent="UI/ShopOverlay/Panel/VBox" unique_id=1912201428]
 layout_mode = 2
 theme_override_constants/separation = 10
 alignment = 1
 
-[node name="BackToHubButton" type="Button" parent="UI/ShopOverlay/Panel/VBox"]
+[node name="BackToHubButton" type="Button" parent="UI/ShopOverlay/Panel/VBox" unique_id=1561101885]
 custom_minimum_size = Vector2(180, 46)
 layout_mode = 2
 size_flags_horizontal = 4

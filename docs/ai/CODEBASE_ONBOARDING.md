@@ -14,12 +14,11 @@ This repository (`F:\Github\Game\mobile-game-monopoly`) is a Godot `4.7.2-stable
 | Database | Turso (libSQL) | `@libsql/client` 0.14 | Persistent player/venture/visit storage (`worker/schema.sql`) |
 
 ## Architecture
-- **Active Game (`prototype_thermo/`)**: Strict MVC-style split:
-  - `ThermoData` (pure data classes, `RunState`, `BoardState` JSON serialization, `STAGES`, `DRAFT_POOL`, `GUILD_REWARDS`).
-  - `ThermoProfile` (local JSON persistence at `user://thermo_profile.json`, idle credit accrual, toolbox loadout, themes).
-  - `ThermoSim` (headless deterministic tick engine + `benchmark_board_json()`).
-  - `ThermoBoard3D` (3D mesh/tween renderer + `apply_theme()`).
-  - `thermo_prototype.gd` (UI overlays: Ark Hub, Ark Shop, Draft, Guild Reward, Fail; camera zoom/pan; procedural chime audio).
+- **Active Game (`prototype_thermo/`)**: Modular 4-layer split (all `.gd` files capped at `< 400` lines):
+  - `data/` — Pure `RefCounted` schemas & registries (`part_registry.gd`, `board_state.gd`, `profile_store.gd`). Defines `PartDef` thermal specs, `PipeRun`s, `WaterPacket` (`mass_g`, `get_volume_ml()`), `RunState`, and `user://thermo_profile.json` persistence.
+  - `sim/` — Headless deterministic simulation (`thermo_sim.gd`, `thermal_rules.gd`, `energy_solver.gd`, `flow_solver.gd`, `pipe_router.gd`, `pipe_validator.gd`). Runs `m·c` Joule heat transfer, open-air phase pass-through (`WATER` / `STEAM` independent `1000 mL` caps), non-crossing `PipeRun`s, and `benchmark_board_json(..., 25)`.
+  - `view/` — 3D rendering (`board_view_3d.gd`, `ark_environment_3d.gd`, `camera_rig.gd`, `part_mesh_factory.gd`, `pipe_mesh_factory.gd`, `machine_anim.gd`). Renders `1×1` machines, sleek continuous `PipeRun` conduits, pipe X-ray + flow arrows, and tweened packets.
+  - `ui/` — Thin HUD/modal controllers (`hud_controller.gd`, `grid_editor.gd`, `hub_overlay.gd`, `draft_shop_overlay.gd`) + `thermo_prototype.gd` orchestrator.
 - **Monopoly Module (`games/monopoly/`)**: Turn-state scaffold (`MonopolyGameManager`, `BoardManager`, `MonopolyTileData`) wired to shared `DialogueRunner` and `VignetteFilter`.
 - **Backend (`worker/`)**: Excluded from Godot import via `worker/.gdignore`. Exposes REST endpoints backed by Turso (`players`, `ventures`, `visits`, `iap_receipts`).
 
@@ -46,9 +45,9 @@ worker/                → Cloudflare Worker + Turso SQL schema (ignored by Godo
 
 ## Core Data Flows
 ### 1. Thermodynamics Tick & Home Benchmark
-1. Player places/rotates/erases parts in `thermo_prototype.gd` (`_handle_grid_tap`) → updates `sim.board` (`ThermoData.BoardState`).
-2. In `HOME_WORKSHOP`, edits auto-save `sim.board.to_json()` to `profile.home_board_json` and run `ThermoSim.benchmark_board_json(json, 20)` synchronously to set `home_credits_per_min = power * 0.5`.
-3. During `RUN`, `Timer` (`0.35s / speed_mult`) calls `sim.step_tick()` → emits `tick_completed` and `turbine_scored` → `ThermoBoard3D` tweens packets over `tick_duration` and punches turbines.
+1. Player places/erases machines or traces A→B `PipeRun`s via `GridEditor` (`ui/grid_editor.gd` + `sim/pipe_router.gd`) → updates `sim.board` (`BoardState`).
+2. In `HOME_WORKSHOP`, edits auto-save `sim.board.to_json()` to `profile.home_board_json` and run `ThermoSim.benchmark_board_json(json, 25)` synchronously to set `home_credits_per_min = power * 0.5`.
+3. During `RUN`, `Timer` (`0.35s / speed_mult`) calls `sim.step_tick()` → `ThermalRules` + `EnergySolver` + `FlowSolver` → emits `tick_completed` and `turbine_scored` → `BoardView3D` tweens packets and animates machines.
 
 ### 2. Worker API Routes (`worker/src/index.ts`)
 - `GET /health` → `SELECT 1` connectivity check
@@ -69,8 +68,9 @@ worker/                → Cloudflare Worker + Turso SQL schema (ignored by Godo
 - **Where to Look**:
   | I want to... | Look at... |
   |---|---|
-  | Add a part, stage, or draft card | `prototype_thermo/thermo_data.gd` & `thermo_sim.gd` |
-  | Modify 3D meshes or board themes | `prototype_thermo/thermo_board_3d.gd` |
-  | Change Hub, Shop, or HUD | `prototype_thermo/thermo_prototype.tscn` & `.gd` |
-  | Change local save schema / idle math | `prototype_thermo/thermo_profile.gd` |
+  | Add a part, stage, or draft card | `prototype_thermo/data/part_registry.gd` & `board_state.gd` |
+  | Modify thermal math, flow, or pipe routing | `prototype_thermo/sim/` (`energy_solver.gd`, `thermal_rules.gd`, `flow_solver.gd`, `pipe_router.gd`) |
+  | Modify 3D meshes, pipes, or board themes | `prototype_thermo/view/` (`board_view_3d.gd`, `part_mesh_factory.gd`, `pipe_mesh_factory.gd`) |
+  | Change Hub, Shop, or HUD | `prototype_thermo/thermo_prototype.tscn` & `prototype_thermo/ui/` |
+  | Change local save schema / idle math | `prototype_thermo/data/profile_store.gd` |
   | Add backend endpoints or tables | `worker/src/index.ts` & `worker/schema.sql` |

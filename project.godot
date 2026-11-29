@@ -26,7 +26,6 @@ window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
-window/handheld/orientation=0
 
 [editor_plugins]
 
@@ -39,6 +38,10 @@ theme/custom="res://assets/themes/main_theme.tres"
 [input_devices]
 
 pointing/emulate_touch_from_mouse=true
+
+[internationalization]
+
+locale/translations_pot_files=PackedStringArray("res://games/monopoly/dialogue/intro.dialogue")
 
 [physics]
 

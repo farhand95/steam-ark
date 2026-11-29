@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://c0tlkxdwdlavi"
+path="res://.godot/imported/intro.dialogue-0e54df81759b583be0a022205e0bf3b9.tres"
+
+[deps]
+
+source_file="res://games/monopoly/dialogue/intro.dialogue"
+dest_files=["res://.godot/imported/intro.dialogue-0e54df81759b583be0a022205e0bf3b9.tres"]
+
+[params]
+
+defaults=true
