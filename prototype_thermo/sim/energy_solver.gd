@@ -7,6 +7,8 @@ extends RefCounted
 static func get_shc(state: int) -> float:
 	if state == PartRegistry.State.STEAM:
 		return PartRegistry.SHC_STEAM
+	if state == PartRegistry.State.ICE:
+		return PartRegistry.SHC_ICE
 	return PartRegistry.SHC_WATER
 
 

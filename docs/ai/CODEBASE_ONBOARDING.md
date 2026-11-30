@@ -15,10 +15,10 @@ This repository (`F:\Github\Game\mobile-game-monopoly`) is a Godot `4.7.2-stable
 
 ## Architecture
 - **Active Game (`prototype_thermo/`)**: Modular 4-layer split (all `.gd` files capped at `< 400` lines):
-  - `data/` — Pure `RefCounted` schemas & registries (`part_registry.gd`, `board_state.gd`, `profile_store.gd`). Defines `PartDef` thermal specs, `PipeRun`s, `WaterPacket` (`mass_g`, `get_volume_ml()`), `RunState`, and `user://thermo_profile.json` persistence.
-  - `sim/` — Headless deterministic simulation (`thermo_sim.gd`, `thermal_rules.gd`, `energy_solver.gd`, `flow_solver.gd`, `pipe_router.gd`, `pipe_validator.gd`). Runs `m·c` Joule heat transfer, open-air phase pass-through (`WATER` / `STEAM` independent `1000 mL` caps), non-crossing `PipeRun`s, and `benchmark_board_json(..., 25)`.
-  - `view/` — 3D rendering (`board_view_3d.gd`, `ark_environment_3d.gd`, `camera_rig.gd`, `part_mesh_factory.gd`, `pipe_mesh_factory.gd`, `machine_anim.gd`). Renders `1×1` machines, sleek continuous `PipeRun` conduits, pipe X-ray + flow arrows, and tweened packets.
-  - `ui/` — Thin HUD/modal controllers (`hud_controller.gd`, `grid_editor.gd`, `hub_overlay.gd`, `draft_shop_overlay.gd`) + `thermo_prototype.gd` orchestrator.
+  - `data/` — Pure `RefCounted` schemas & registries (`part_registry.gd`, `board_state.gd`, `profile_store.gd`). Defines `PartDef` thermal specs, `MATERIAL_PROPS` (SI/ONI constants in `cm³`), `PipeRun`s, `WaterPacket` (`mass_g`, `get_volume_ml()`), `RunState`, and `user://thermo_profile.json` persistence.
+  - `sim/` — Headless deterministic simulation (`thermo_sim.gd`, `thermal_rules.gd`, `energy_solver.gd`, `flow_solver.gd`, `block_thermal_solver.gd`, `layer_pump_solver.gd`, `pipe_router.gd`, `pipe_validator.gd`). Runs `m·c` Joule heat transfer, energy-conserving block conduction (`metal_block` / `insulator_block`), `fire_pit` heating, `common_water` pooling/dripping, latent-heat vaporization, pressure-gated `pressure_valve`, multi-layer intermediate transit (`layer_pump_fwd` / `layer_pump_bwd`), and `benchmark_board_json(..., 25)`.
+  - `view/` — 3D rendering (`board_view_3d.gd`, `ark_environment_3d.gd`, `camera_rig.gd`, `part_mesh_factory.gd`, `pipe_mesh_factory.gd`, `machine_anim.gd`, `block_water_view.gd`). Renders `1×1` machines, blocks, `common_water` pools, intermediate-layer pumps (`z = ±0.65`), multi-layer Z-offsets, pipe X-ray + flow arrows, and tweened packets.
+  - `ui/` — Thin HUD/modal controllers (`hud_controller.gd`, `grid_editor.gd`, `hub_overlay.gd`, `draft_shop_overlay.gd`, `debug_overlay.gd`) + `thermo_prototype.gd` orchestrator (including `Debug: ON/OFF` telemetry, `Pause`, `0.25x`–`2x` speed, and `Layer: 1/N` switcher).
 - **Monopoly Module (`games/monopoly/`)**: Turn-state scaffold (`MonopolyGameManager`, `BoardManager`, `MonopolyTileData`) wired to shared `DialogueRunner` and `VignetteFilter`.
 - **Backend (`worker/`)**: Excluded from Godot import via `worker/.gdignore`. Exposes REST endpoints backed by Turso (`players`, `ventures`, `visits`, `iap_receipts`).
 
@@ -69,7 +69,8 @@ worker/                → Cloudflare Worker + Turso SQL schema (ignored by Godo
   | I want to... | Look at... |
   |---|---|
   | Add a part, stage, or draft card | `prototype_thermo/data/part_registry.gd` & `board_state.gd` |
-  | Modify thermal math, flow, or pipe routing | `prototype_thermo/sim/` (`energy_solver.gd`, `thermal_rules.gd`, `flow_solver.gd`, `pipe_router.gd`) |
+  | Modify thermal math, flow, or pipe routing | `prototype_thermo/sim/` (`energy_solver.gd`, `thermal_rules.gd`, `block_thermal_solver.gd`, `layer_pump_solver.gd`, `flow_solver.gd`, `pipe_router.gd`) |
+  | Material & thermodynamics constants | `docs/ai/materials-physics.md` & `prototype_thermo/data/part_registry.gd` |
   | Modify 3D meshes, pipes, or board themes | `prototype_thermo/view/` (`board_view_3d.gd`, `part_mesh_factory.gd`, `pipe_mesh_factory.gd`) |
   | Change Hub, Shop, or HUD | `prototype_thermo/thermo_prototype.tscn` & `prototype_thermo/ui/` |
   | Change local save schema / idle math | `prototype_thermo/data/profile_store.gd` |

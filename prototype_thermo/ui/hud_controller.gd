@@ -10,12 +10,15 @@ signal rotate_requested
 signal erase_requested
 signal layer_toggled(is_pipes: bool)
 signal speed_cycled
+signal pause_toggled(paused: bool)
 signal mute_toggled
 signal run_reset_requested
 signal drop_requested
 signal load_loop_requested
 signal sandbox_requested
 signal pixel_toggled(enabled: bool)
+signal debug_toggled(enabled: bool)
+signal board_layer_cycled
 signal continue_requested
 signal retry_requested
 
@@ -25,6 +28,8 @@ var _power_lbl: Label
 var _tick_lbl: Label
 var _quota_lbl: Label
 var _pixel_btn: Button
+var _debug_btn: Button
+var _board_layer_btn: Button
 var _continue_banner: Button
 
 var _left_panel_body: PanelContainer
@@ -35,6 +40,7 @@ var _popup_layer: Control
 
 var _part_buttons_container: HBoxContainer
 var _speed_btn: Button
+var _pause_btn: Button
 var _mute_btn: Button
 var _layer_btn: Button
 var _rotate_btn: Button
@@ -65,6 +71,8 @@ func bind_ui(ui_root: CanvasLayer) -> void:
 	_tick_lbl = ui_root.get_node("TopBar/TickLabel")
 	_quota_lbl = ui_root.get_node("TopBar/QuotaLabel")
 	_pixel_btn = ui_root.get_node("TopBar/PixelButton")
+	_debug_btn = ui_root.get_node("TopBar/DebugButton")
+	_board_layer_btn = ui_root.get_node("TopBar/BoardLayerButton")
 	_continue_banner = ui_root.get_node("ContinueBanner")
 
 	_left_panel_body = ui_root.get_node("LeftPanelContainer/LeftPanel")
@@ -79,6 +87,7 @@ func bind_ui(ui_root: CanvasLayer) -> void:
 	_rotate_btn = ui_root.get_node("RightActionRail/RotateButton")
 	_erase_btn = ui_root.get_node("RightActionRail/EraseButton")
 	_run_reset_btn = ui_root.get_node("RightActionRail/RunResetButton")
+	_pause_btn = ui_root.get_node("RightActionRail/PauseButton")
 	_drop_btn = ui_root.get_node("RightActionRail/DropButton")
 	_load_loop_btn = ui_root.get_node("RightActionRail/UtilityRow/LoadLoopButton")
 	_sandbox_btn = ui_root.get_node("RightActionRail/UtilityRow/SandboxButton")
@@ -95,7 +104,10 @@ func bind_ui(ui_root: CanvasLayer) -> void:
 	_hub_btn.pressed.connect(func(): hub_requested.emit())
 	_left_toggle_btn.pressed.connect(_on_left_toggle_pressed)
 	_pixel_btn.toggled.connect(_on_pixel_toggled)
+	_debug_btn.toggled.connect(_on_debug_toggled)
+	_board_layer_btn.pressed.connect(func(): board_layer_cycled.emit())
 	_speed_btn.pressed.connect(func(): speed_cycled.emit())
+	_pause_btn.toggled.connect(func(on: bool): _pause_btn.text = "Paused" if on else "Pause"; pause_toggled.emit(on))
 	_mute_btn.pressed.connect(func(): mute_toggled.emit())
 	_layer_btn.toggled.connect(func(on: bool): layer_toggled.emit(on))
 	_rotate_btn.pressed.connect(func(): rotate_requested.emit())
@@ -201,6 +213,7 @@ func update_top_bar(
 	round_won_pending: bool
 ) -> void:
 	_power_lbl.text = "Power: %d" % sim.power_score
+	_board_layer_btn.text = "Interm: %d↔%d" % [sim.active_layer_idx + 1, sim.active_layer_idx + 2] if sim.viewing_intermediate else "Layer: %d/%d" % [sim.active_layer_idx + 1, sim.max_layers]
 	if mode == 1: # HOME_WORKSHOP
 		_round_lbl.text = "HOME WORKSHOP"
 		_tick_lbl.text = "Tick: %d" % sim.current_tick
@@ -230,30 +243,33 @@ func update_toolbar_states(
 	selected_part_id: String,
 	speed_mult: float,
 	is_muted: bool,
-	stock_fn: Callable
+	stock_fn: Callable,
+	viewing_intermediate: bool = false
 ) -> void:
 	_is_muted = is_muted
 	var edit_locked := not can_edit
 	for id in _part_buttons.keys():
 		var btn: Button = _part_buttons[id]
 		var def: PartRegistry.PartDef = PartRegistry.PART_DEFS[id]
+		var layer_allowed := (PartRegistry.is_intermediate_part(id) == viewing_intermediate)
 		if mode == 2: # SANDBOX
 			btn.text = "%s (∞)" % def.short_label
-			btn.disabled = edit_locked
-			btn.modulate = Color.WHITE
+			btn.disabled = edit_locked or not layer_allowed
+			btn.modulate = Color(1, 1, 1, 0.45) if not layer_allowed else Color.WHITE
 		else:
 			var stock: int = int(stock_fn.call(id))
 			btn.text = "%s (%d)" % [def.short_label, stock]
-			btn.disabled = edit_locked or stock <= 0
-			btn.modulate = Color(1, 1, 1, 0.45) if stock <= 0 else Color.WHITE
+			btn.disabled = edit_locked or not layer_allowed or stock <= 0
+			btn.modulate = Color(1, 1, 1, 0.45) if (not layer_allowed or stock <= 0) else Color.WHITE
 		btn.button_pressed = (tool_mode == 0 and selected_part_id == id)
 
-	_speed_btn.text = "0.5x" if is_equal_approx(speed_mult, 0.5) else ("%dx" % int(speed_mult))
+	_speed_btn.text = "0.25x" if is_equal_approx(speed_mult, 0.25) else ("0.5x" if is_equal_approx(speed_mult, 0.5) else ("%dx" % roundi(speed_mult)))
 	_mute_btn.button_pressed = is_muted
 	_mute_btn.text = "Muted" if is_muted else "SFX On"
 
+	_layer_btn.disabled = viewing_intermediate
 	_rotate_btn.button_pressed = (tool_mode == 1)
-	_rotate_btn.disabled = edit_locked
+	_rotate_btn.disabled = edit_locked or viewing_intermediate
 	_erase_btn.button_pressed = (tool_mode == 2)
 	_erase_btn.disabled = edit_locked
 	_load_loop_btn.disabled = is_running or modal_open
@@ -262,7 +278,13 @@ func update_toolbar_states(
 	_sandbox_btn.text = "Exit Sand" if mode == 2 else "Sandbox"
 	_run_reset_btn.disabled = modal_open
 	_run_reset_btn.text = "RESET" if is_running else "RUN"
+	_pause_btn.disabled = modal_open or not is_running
 	_drop_btn.visible = (mode == 1 or mode == 2) and is_running
+
+
+func set_pause_state(paused: bool) -> void:
+	_pause_btn.set_pressed_no_signal(paused)
+	_pause_btn.text = "Paused" if paused else "Pause"
 
 
 func update_left_panel(
@@ -371,3 +393,8 @@ func _on_left_toggle_pressed() -> void:
 func _on_pixel_toggled(toggled_on: bool) -> void:
 	set_pixel_label(toggled_on)
 	pixel_toggled.emit(toggled_on)
+
+
+func _on_debug_toggled(toggled_on: bool) -> void:
+	_debug_btn.text = "Debug: ON" if toggled_on else "Debug: OFF"
+	debug_toggled.emit(toggled_on)

@@ -7,11 +7,22 @@ const GRID_WIDTH: int = 10
 const GRID_HEIGHT: int = 10
 const BASE_MAX_TICKS: int = 25
 const TILE_VOLUME_CAP_ML: int = 1000
+const TILE_VOLUME_CAP_CM3: int = 1000
 const WATER_MASS_G: int = 1000
 const STEAM_MASS_G: int = 500
-const SHC_WATER: float = 4.2
-const SHC_STEAM: float = 2.0
+const SHC_WATER: float = 4.184
+const SHC_STEAM: float = 2.01
+const SHC_ICE: float = 2.09
+const LATENT_HEAT_VAPOR_J_PER_G: float = 2257.0
 const POWER_PER_KJ: float = 0.2
+
+const MATERIAL_PROPS: Dictionary = {
+	"water": {"shc": 4.184, "conductivity": 0.609, "density_kg_m3": 1000.0, "vol_per_mass_cm3_g": 1.0, "tile_mass_g": 1000},
+	"steam": {"shc": 2.01, "conductivity": 0.025, "density_kg_m3": 0.598, "vol_per_mass_cm3_g": 2.0, "tile_mass_g": 500},
+	"ice": {"shc": 2.09, "conductivity": 2.18, "density_kg_m3": 917.0, "vol_per_mass_cm3_g": 1.09, "tile_mass_g": 1000},
+	"metal_block": {"shc": 0.385, "conductivity": 60.0, "density_kg_m3": 8960.0, "vol_per_mass_cm3_g": 0.112, "tile_mass_g": 100000},
+	"insulator_block": {"shc": 0.84, "conductivity": 0.0, "density_kg_m3": 2500.0, "vol_per_mass_cm3_g": 0.40, "tile_mass_g": 400000},
+}
 
 enum State {
 	ICE,
@@ -71,17 +82,27 @@ const PART_ORDER: Array[String] = [
 	"condenser",
 	"pressure_valve",
 	"overclock_boiler",
+	"metal_block",
+	"insulator_block",
+	"fire_pit",
+	"layer_pump_fwd",
+	"layer_pump_bwd",
 ]
 
 static var PART_DEFS: Dictionary = {
-	"water_tank": PartDef.new("water_tank", "Water Tank", "Tank", Color(0.2, 0.55, 0.95), false, "1x1. Spawns 1.0 kg (1.0 L) Water @ 25°C below on Tick 1.", Vector2i(1, 1), false),
+	"water_tank": PartDef.new("water_tank", "Water Tank", "Tank", Color(0.2, 0.55, 0.95), false, "1x1. Holds 1 m³ (1,000,000 cm³) Water @ 25°C; releases 2 L/tick.", Vector2i(1, 1), false),
 	"pump": PartDef.new("pump", "Suction Pump", "Pump", Color(0.15, 0.78, 0.72), false, "1x1 (Source). Sucks open-air fluid into a PipeRun (1.0 L/tile).", Vector2i(1, 1), false),
 	"pipe": PartDef.new("pipe", "Pipe", "Pipe", Color(0.55, 0.62, 0.70), false, "Pipe layer. 1.0 L/tile cap. Drag or Tap A→B (1 stock per run).", Vector2i(1, 1), false),
 	"boiler": PartDef.new("boiler", "Boiler", "Boiler", Color(0.95, 0.42, 0.18), false, "1x1 Exchanger. Heats fluid to 180°C (Boils Water).", Vector2i(1, 1), false, "FIXED_TARGET", 180.0, 0.0, 99999.0),
 	"turbine": PartDef.new("turbine", "Turbine", "Turbine", Color(0.95, 0.82, 0.2), false, "1x1 Passive Turbine. Extracts 50°C from >=150°C Steam (+10 Power) in pipe or open air.", Vector2i(1, 1), false, "FIXED_DELTA", 0.0, -50.0, 99999.0),
 	"condenser": PartDef.new("condenser", "Condenser", "Condense", Color(0.3, 0.85, 0.9), false, "1x1 Exchanger. Cools fluid to 45°C (Condenses Steam).", Vector2i(1, 1), false, "FIXED_TARGET", 45.0, 0.0, 99999.0),
-	"pressure_valve": PartDef.new("pressure_valve", "Pressure Valve", "Valve", Color(0.68, 0.14, 0.18), false, "1x1 Passable. Holds packet 3 ticks, then grants 3x Turbine Power.", Vector2i(1, 1), false),
+	"pressure_valve": PartDef.new("pressure_valve", "Pressure Valve", "Valve", Color(0.68, 0.14, 0.18), false, "1x1 Block Gate. Holds molecules below until pressure > 100 kPa, then vents through (3x Power).", Vector2i(1, 1), false),
 	"overclock_boiler": PartDef.new("overclock_boiler", "Overclock Boiler", "OC Boil", Color(0.95, 0.2, 0.75), false, "1x1 Exchanger. Heats fluid to 260°C (Boils Water).", Vector2i(1, 1), false, "FIXED_TARGET", 260.0, 0.0, 99999.0),
+	"metal_block": PartDef.new("metal_block", "Metal Block", "Metal", Color(0.62, 0.68, 0.76), false, "1x1 Plate Tile. Receives 100% heat and conducts 50% cross-tile.", Vector2i(1, 1), false),
+	"insulator_block": PartDef.new("insulator_block", "Insulator Block", "Insul", Color(0.28, 0.24, 0.36), false, "1x1 Solid Tile. Blocks all heat transfer and encloses water.", Vector2i(1, 1), false),
+	"fire_pit": PartDef.new("fire_pit", "Fire Pit", "FirePit", Color(0.95, 0.34, 0.10), false, "1x1 Heater. Heats 1 tile directly above it (200°C).", Vector2i(1, 1), false, "FIXED_TARGET", 200.0, 0.0, 99999.0),
+	"layer_pump_fwd": PartDef.new("layer_pump_fwd", "Layer Pump →", "LPump+", Color(0.25, 0.85, 0.55), false, "1x1. Sucks 1 L/tick (water, steam, or pipe) to next layer via intermediate step.", Vector2i(1, 1), false),
+	"layer_pump_bwd": PartDef.new("layer_pump_bwd", "Layer Pump ←", "LPump-", Color(0.85, 0.55, 0.25), false, "1x1. Sucks 1 L/tick (water, steam, or pipe) to previous layer via intermediate step.", Vector2i(1, 1), false),
 }
 
 const UPGRADE_NAMES: Dictionary = {
@@ -161,8 +182,16 @@ static func is_pipe_part(part_id: String) -> bool:
 	return part_id == "pipe"
 
 
+static func is_block_part(part_id: String) -> bool:
+	return part_id == "metal_block" or part_id == "insulator_block"
+
+
+static func is_intermediate_part(part_id: String) -> bool:
+	return part_id == "layer_pump_fwd" or part_id == "layer_pump_bwd"
+
+
 static func is_passable_machine(part_id: String) -> bool:
-	return part_id == "turbine" or part_id == "pressure_valve" or part_id == "pump" or part_id == "boiler" or part_id == "overclock_boiler" or part_id == "condenser"
+	return part_id == "turbine" or part_id == "pump" or part_id == "boiler" or part_id == "overclock_boiler" or part_id == "condenser" or part_id == "layer_pump_fwd" or part_id == "layer_pump_bwd"
 
 
 static func is_solid_machine(part_id: String) -> bool:

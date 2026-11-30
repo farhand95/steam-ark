@@ -24,19 +24,25 @@ var _packet_in_pipe: Dictionary = {} # int -> bool
 var _packet_tweens: Dictionary = {} # int -> Tween
 var _valve_charges: Dictionary = {} # Vector2i -> int
 var _pipe_xray: bool = false
+var _tile_dimmed: bool = false
+var _interm_dimmed: bool = true
+var spawn_environment: bool = true
 var _last_board: BoardState = null
+var _block_water_view: BlockWaterView = BlockWaterView.new()
 
 
 func _ready() -> void:
-	_env = ArkEnvironment3D.new()
-	_env.name = "Environment"
-	add_child(_env)
+	if spawn_environment:
+		_env = ArkEnvironment3D.new()
+		_env.name = "Environment"
+		get_parent().call_deferred("add_child", _env)
 	_parts_root = Node3D.new()
 	_parts_root.name = "Parts"
 	add_child(_parts_root)
 	_packets_root = Node3D.new()
 	_packets_root.name = "Packets"
 	add_child(_packets_root)
+	_block_water_view.setup(self)
 	_error_root = Node3D.new()
 	_error_root.name = "ErrorHighlights"
 	add_child(_error_root)
@@ -133,6 +139,30 @@ func sync_board(board: BoardState) -> void:
 		if machine.part_id == "condenser":
 			_condenser_pips[pos] = PartMeshFactory.attach_condenser_pips(node)
 
+	_apply_layer_dimming()
+
+
+func set_layer_dimming(tile_dimmed: bool, interm_dimmed: bool) -> void:
+	_tile_dimmed = tile_dimmed
+	_interm_dimmed = interm_dimmed
+	_apply_layer_dimming()
+
+
+func _apply_layer_dimming() -> void:
+	var tile_alpha := 0.25 if _tile_dimmed else 1.0
+	var interm_alpha := 0.25 if _interm_dimmed else 1.0
+	_block_water_view.set_layer_alphas(tile_alpha, interm_alpha)
+	if _error_root:
+		_error_root.visible = not _tile_dimmed
+	if _trace_preview_root:
+		_trace_preview_root.visible = not _tile_dimmed
+	if _tile_dimmed and _hover_cursor:
+		_hover_cursor.visible = false
+		_hover_outlet.visible = false
+	if _parts_root:
+		BlockWaterView._set_node_alpha(_parts_root, tile_alpha)
+	if _packets_root:
+		BlockWaterView._set_node_alpha(_packets_root, tile_alpha)
 	_apply_pipe_xray()
 
 
@@ -192,12 +222,13 @@ func set_pipe_xray(enabled: bool) -> void:
 	if _pipe_xray == enabled:
 		return
 	_pipe_xray = enabled
-	_apply_pipe_xray()
+	_apply_layer_dimming()
 
 
 func _apply_pipe_xray() -> void:
 	if _flow_arrows_root:
-		_flow_arrows_root.visible = _pipe_xray
+		_flow_arrows_root.visible = _pipe_xray and not _tile_dimmed
+	var m_alpha := 0.25 if _tile_dimmed else (0.28 if _pipe_xray else 1.0)
 	for node in _machine_nodes.values():
 		if not is_instance_valid(node):
 			continue
@@ -205,9 +236,9 @@ func _apply_pipe_xray() -> void:
 			if child is MeshInstance3D:
 				var mat := (child as MeshInstance3D).material_override as StandardMaterial3D
 				if mat:
-					if _pipe_xray:
+					if m_alpha < 0.99:
 						mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-						mat.albedo_color.a = 0.28
+						mat.albedo_color.a = m_alpha
 					else:
 						mat.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
 						mat.albedo_color.a = 1.0
@@ -225,6 +256,7 @@ func update_condenser_fill(pos: Vector2i, current_mass: int, _max_mass: int) -> 
 
 
 func clear_packets() -> void:
+	_block_water_view.clear()
 	for tw in _packet_tweens.values():
 		if is_instance_valid(tw):
 			tw.kill()
@@ -300,6 +332,18 @@ func sync_packets(packets: Array, tween_duration: float = TWEEN_DURATION) -> voi
 			_packet_nodes.erase(id)
 			if is_instance_valid(dead_node):
 				dead_node.queue_free()
+	if _tile_dimmed and _packets_root:
+		BlockWaterView._set_node_alpha(_packets_root, 0.25)
+func sync_world_state(common_water: Dictionary, tile_temps: Dictionary, intermediate_pumps: Dictionary = {}) -> void:
+	_block_water_view.sync(common_water, tile_temps, _machine_nodes, intermediate_pumps)
+
+
+func get_packet_world_pos(packet_id: int, fallback_grid_pos: Vector2i) -> Vector3:
+	if _packet_nodes.has(packet_id) and is_instance_valid(_packet_nodes[packet_id]):
+		return (_packet_nodes[packet_id] as Node3D).position
+	return BoardState.grid_to_world(fallback_grid_pos) + Vector3(0.0, 0.0, 0.05)
+
+
 func _get_flow_color(pkt: BoardState.WaterPacket) -> Color:
 	if pkt.state == PartRegistry.State.STEAM:
 		return Color(1.0, 0.88, 0.45) if pkt.temp_c >= ThermalRules.TURBINE_MIN_TEMP_C else Color(0.55, 0.62, 0.70)

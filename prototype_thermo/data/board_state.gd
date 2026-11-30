@@ -130,8 +130,13 @@ class RunState extends RefCounted:
 			"condenser": 1,
 			"turbine": 1,
 			"pipe": 3,
-			"pressure_valve": 0,
+			"pressure_valve": 1,
 			"overclock_boiler": 0,
+			"metal_block": 3,
+			"insulator_block": 3,
+			"fire_pit": 1,
+			"layer_pump_fwd": 1,
+			"layer_pump_bwd": 1,
 		}
 		for pid in toolbox_parts:
 			if PartRegistry.PART_DEFS.has(pid):

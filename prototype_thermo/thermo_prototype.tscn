@@ -120,6 +120,17 @@ toggle_mode = true
 button_pressed = true
 text = "Pixel: ON"
 
+[node name="DebugButton" type="Button" parent="UI/TopBar"]
+custom_minimum_size = Vector2(104, 38)
+layout_mode = 2
+toggle_mode = true
+text = "Debug: OFF"
+
+[node name="BoardLayerButton" type="Button" parent="UI/TopBar"]
+custom_minimum_size = Vector2(104, 38)
+layout_mode = 2
+text = "Layer: 1/2"
+
 [node name="ContinueBanner" type="Button" parent="UI" unique_id=453229033]
 visible = false
 anchors_preset = 5
@@ -224,6 +235,13 @@ text = "Erase"
 custom_minimum_size = Vector2(160, 58)
 layout_mode = 2
 text = "RUN"
+
+[node name="PauseButton" type="Button" parent="UI/RightActionRail"]
+custom_minimum_size = Vector2(160, 42)
+layout_mode = 2
+toggle_mode = true
+disabled = true
+text = "Pause"
 
 [node name="DropButton" type="Button" parent="UI/RightActionRail" unique_id=260978512]
 visible = false

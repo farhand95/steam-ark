@@ -5,6 +5,15 @@ extends RefCounted
 ## directional port markers, coupling flanges, condenser pips, and temp-colored packets.
 
 
+static func _make_box_mesh(sz: Vector3, mat: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = sz
+	mi.mesh = box
+	mi.material_override = mat
+	return mi
+
+
 static func create_part_node(part: BoardState.PartInstance) -> Node3D:
 	var root := Node3D.new()
 	var def: PartRegistry.PartDef = PartRegistry.PART_DEFS.get(part.part_id, null)
@@ -55,6 +64,39 @@ static func create_part_node(part: BoardState.PartInstance) -> Node3D:
 			mat.emission_energy_multiplier = 0.6
 			body.material_override = mat
 			root.add_child(body)
+		"metal_block":
+			var body := _make_box_mesh(Vector3(0.94, 0.94, 0.64), mat)
+			mat.metallic = 0.72
+			mat.roughness = 0.25
+			root.add_child(body)
+		"insulator_block":
+			mat.roughness = 0.88
+			root.add_child(_make_box_mesh(Vector3(0.94, 0.94, 0.64), mat))
+			var c_mat := StandardMaterial3D.new()
+			c_mat.albedo_color = Color(0.16, 0.14, 0.22)
+			c_mat.roughness = 0.95
+			root.add_child(_make_box_mesh(Vector3(0.64, 0.64, 0.68), c_mat))
+		"fire_pit":
+			var b_mat := StandardMaterial3D.new()
+			b_mat.albedo_color = Color(0.24, 0.18, 0.16)
+			b_mat.roughness = 0.75
+			var base := _make_box_mesh(Vector3(0.84, 0.46, 0.56), b_mat)
+			base.position = Vector3(0.0, -0.2, 0.0)
+			root.add_child(base)
+			mat.emission_enabled = true
+			mat.emission = Color(1.0, 0.45, 0.08)
+			mat.emission_energy_multiplier = 1.4
+			var flame := _make_box_mesh(Vector3(0.56, 0.34, 0.38), mat)
+			flame.position = Vector3(0.0, 0.18, 0.0)
+			root.add_child(flame)
+		"layer_pump_fwd", "layer_pump_bwd":
+			var ring := _make_box_mesh(Vector3(0.76, 0.76, 0.42), mat)
+			mat.emission_enabled = true
+			mat.emission = col
+			mat.emission_energy_multiplier = 0.55
+			root.add_child(ring)
+			var arrow_z := 0.26 if part.part_id == "layer_pump_fwd" else -0.26
+			_add_io_marker(root, Vector3(0.0, 0.0, arrow_z), false)
 		"overclock_boiler":
 			var furnace := MeshInstance3D.new()
 			var box := BoxMesh.new()

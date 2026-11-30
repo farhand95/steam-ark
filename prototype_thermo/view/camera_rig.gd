@@ -11,6 +11,7 @@ signal grid_drag_ended(start_cell: Vector2i, end_cell: Vector2i)
 signal layer_toggle_requested
 
 const ZOOM_MIN: float = 4.5
+const DEBUG_ZOOM_MIN: float = 1.5
 const ZOOM_MAX: float = 13.5
 const ZOOM_STEP: float = 0.75
 const PAN_X_MIN: float = 1.0
@@ -31,11 +32,13 @@ var _board: BoardState
 
 var _cam_target: Vector3 = Vector3(4.5, -4.5, 0.0)
 var _pixel_enabled: bool = true
+var _debug_mode: bool = false
 var _input_enabled: bool = false
 var _can_edit: bool = false
 var _preview_part_id: String = ""
 var _preview_rot: int = 0
 var _preview_is_place: bool = false
+var _plane_z_offset: float = 0.0
 
 var _is_left_down: bool = false
 var _pipe_drag_start: Vector2i = Vector2i(-1, -1)
@@ -79,8 +82,14 @@ func reset_camera() -> void:
 	update_pixel_shrink()
 
 
+func set_debug_mode(enabled: bool) -> void:
+	_debug_mode = enabled
+	clamp_camera()
+
+
 func clamp_camera() -> void:
-	_camera.size = clampf(_camera.size, ZOOM_MIN, ZOOM_MAX)
+	var min_zoom := DEBUG_ZOOM_MIN if _debug_mode else ZOOM_MIN
+	_camera.size = clampf(_camera.size, min_zoom, ZOOM_MAX)
 	_cam_target.x = clampf(_cam_target.x, PAN_X_MIN, PAN_X_MAX)
 	_cam_target.y = clampf(_cam_target.y, PAN_Y_MIN, PAN_Y_MAX)
 	_cam_target.z = 0.0
@@ -131,6 +140,10 @@ func update_pixel_shrink() -> void:
 		_viewport_container.stretch_shrink = 1
 
 
+func set_plane_z_offset(z_off: float) -> void:
+	_plane_z_offset = z_off
+
+
 func screen_to_grid(screen_pos: Vector2) -> Vector2i:
 	var container_rect := _viewport_container.get_global_rect()
 	var container_size := container_rect.size.max(Vector2.ONE)
@@ -138,7 +151,8 @@ func screen_to_grid(screen_pos: Vector2) -> Vector2i:
 	var vp_pos := rel * Vector2(_viewport.size)
 	var origin := _camera.project_ray_origin(vp_pos)
 	var normal := _camera.project_ray_normal(vp_pos)
-	var grid_plane := Plane(Vector3.BACK, 0.0)
+	var plane_z := (_board_view.position.z if _board_view != null else 0.0) + _plane_z_offset
+	var grid_plane := Plane(Vector3.BACK, plane_z)
 	var hit: Variant = grid_plane.intersects_ray(origin, normal)
 	if hit is Vector3:
 		var hit_vec: Vector3 = hit

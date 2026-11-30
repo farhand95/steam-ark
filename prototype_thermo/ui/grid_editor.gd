@@ -20,6 +20,14 @@ static func handle_tap(
 	var machine := sim.board.get_machine_at(cell)
 	var pipe := sim.board.get_pipe(cell)
 	if tool_mode == 2: # ERASE
+		if sim.viewing_intermediate:
+			if sim.intermediate_pumps.has(cell):
+				var removed_ip: BoardState.PartInstance = sim.intermediate_pumps[cell]
+				sim.intermediate_pumps.erase(cell)
+				if is_contract:
+					run_state.refund_part(removed_ip.part_id)
+				return {"anchor": Vector2i(-1, -1), "edited": true}
+			return {"anchor": Vector2i(-1, -1), "edited": false}
 		if edit_layer == 1 and pipe != null:
 			if PipeRouter.erase_pipe_run_at(sim.board, cell) and is_contract:
 				run_state.refund_part("pipe")
@@ -29,6 +37,8 @@ static func handle_tap(
 				run_state.refund_part(removed.part_id)
 		return {"anchor": Vector2i(-1, -1), "edited": true}
 	elif tool_mode == 1: # ROTATE
+		if sim.viewing_intermediate:
+			return {"anchor": Vector2i(-1, -1), "edited": false}
 		if edit_layer == 1:
 			if pipe != null and pipe.part_id == "check_valve":
 				pipe.rotation = posmod(pipe.rotation + 1, 4)
@@ -36,6 +46,18 @@ static func handle_tap(
 			sim.board.rotate_machine(cell)
 		return {"anchor": pipe_anchor, "edited": true}
 	elif tool_mode == 0: # PLACE
+		var is_interm_part := PartRegistry.is_intermediate_part(selected_part_id)
+		if is_interm_part != sim.viewing_intermediate:
+			return {"anchor": Vector2i(-1, -1), "edited": false}
+		if sim.viewing_intermediate:
+			if int(stock_fn.call(selected_part_id)) > 0:
+				if is_contract:
+					if sim.intermediate_pumps.has(cell):
+						run_state.refund_part((sim.intermediate_pumps[cell] as BoardState.PartInstance).part_id)
+					run_state.consume_part(selected_part_id)
+				sim.intermediate_pumps[cell] = BoardState.PartInstance.new(selected_part_id, cell, 0)
+				return {"anchor": Vector2i(-1, -1), "edited": true}
+			return {"anchor": Vector2i(-1, -1), "edited": false}
 		if selected_part_id == "pipe":
 			if pipe_anchor == Vector2i(-1, -1):
 				if not PipeRouter.is_valid_source(sim.board, cell):
@@ -74,7 +96,7 @@ static func apply_trace(
 	stock_fn: Callable
 ) -> void:
 	board_3d.set_pipe_preview([], true)
-	if int(stock_fn.call("pipe")) < 1:
+	if sim.viewing_intermediate or int(stock_fn.call("pipe")) < 1:
 		return
 	var path := PipeRouter.route_path(sim.board, start_cell, end_cell)
 	if path.is_empty():

@@ -5,7 +5,7 @@ extends RefCounted
 ## - 1x1 Universal Thermal Exchangers (boiler, overclock_boiler, condenser) for both open-air & piped fluid
 ## - 2x1 Directional Turbine (Inlet -> Outlet) accepting both open-air & piped steam
 
-const BOIL_TEMP_C: float = 105.0
+const BOIL_TEMP_C: float = 100.0
 const CONDENSE_TEMP_C: float = 95.0
 const TURBINE_MIN_TEMP_C: float = 150.0
 const TURBINE_TEMP_DROP_C: float = 50.0

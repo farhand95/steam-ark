@@ -32,7 +32,15 @@ var flow_map: Dictionary = {} # Vector2i -> Vector2i
 var t_split_dirs: Dictionary = {} # Vector2i -> Array[Vector2i]
 var boiler_queues: Dictionary = {} # Vector2i -> Array[Dictionary]
 var condenser_buffers: Dictionary = {} # Vector2i -> int
-
+var tank_reserves: Dictionary = {} # Vector2i -> float cm³
+var tile_temps: Dictionary = {} # Vector2i -> float
+var common_water: Dictionary = {} # Vector2i -> Dictionary {volume, temp_c}
+var intermediate_pumps: Dictionary = {} # Vector2i -> PartInstance
+var max_layers: int = 2
+var active_layer_idx: int = 0
+var viewing_intermediate: bool = false
+var _layer_states: Array[LayerState] = []
+var intermediate_transit: Array[Dictionary] = []
 var _next_packet_id: int = 1
 var _pending_tank_spawns: Array[Vector2i] = []
 var _t_merge_rr: Dictionary = {} # Vector2i -> int
@@ -44,6 +52,24 @@ func configure_from_run(run_state: BoardState.RunState) -> void:
 	target_quota = run_state.get_current_quota()
 	steam_bonus = 5 * run_state.get_upgrade_count("copper_coils")
 	water_bonus = 4 * run_state.get_upgrade_count("hydro_fins")
+	LayerPumpSolver.ensure_layers(self, mini(3, run_state.stage_id + 1))
+
+
+func set_active_layer(idx: int) -> void:
+	LayerPumpSolver.ensure_layers(self, max_layers)
+	LayerPumpSolver.save_active_layer(self)
+	LayerPumpSolver.load_layer(self, idx)
+
+
+func set_max_layers(count: int) -> void:
+	LayerPumpSolver.ensure_layers(self, count)
+
+
+func get_layer_state(idx: int) -> LayerState:
+	LayerPumpSolver.ensure_layers(self, max_layers)
+	if idx == active_layer_idx:
+		LayerPumpSolver.save_active_layer(self)
+	return _layer_states[clampi(idx, 0, max_layers - 1)]
 
 
 func reset() -> void:
@@ -53,15 +79,29 @@ func reset() -> void:
 	condenser_buffers.clear()
 	_t_merge_rr.clear()
 	_t_split_rr.clear()
+	BlockThermalSolver.reset(self)
+	intermediate_transit.clear()
+	LayerPumpSolver.ensure_layers(self, max_layers)
+	var saved_idx := active_layer_idx
+	LayerPumpSolver.save_active_layer(self)
+	for i in range(max_layers):
+		LayerPumpSolver.load_layer(self, i)
+		packets.clear()
+		boiler_queues.clear()
+		condenser_buffers.clear()
+		tank_reserves.clear()
+		BlockThermalSolver.reset(self)
+		var vres := PipeValidator.validate(board)
+		flow_map = vres.flow_map if vres.ok else {}
+		t_split_dirs = vres.t_split_dirs if vres.ok else {}
+		LayerPumpSolver.save_active_layer(self)
+	LayerPumpSolver.load_layer(self, saved_idx)
 	current_tick = 0
 	power_score = 0
 	total_heat_added_kj = 0.0
 	total_heat_removed_kj = 0.0
 	turbine_work_kj = 0.0
 	_next_packet_id = 1
-	var vres := PipeValidator.validate(board)
-	flow_map = vres.flow_map if vres.ok else {}
-	t_split_dirs = vres.t_split_dirs if vres.ok else {}
 	simulation_reset.emit()
 
 
@@ -90,6 +130,12 @@ func notify_part_placed(pos: Vector2i, part_id: String) -> void:
 		queue_tank_spawn(pos)
 
 
+func alloc_packet_id() -> int:
+	var id := _next_packet_id
+	_next_packet_id += 1
+	return id
+
+
 func create_water_packet(pos: Vector2i, dir: Vector2i, temp_c: float = 25.0) -> BoardState.WaterPacket:
 	var pkt := BoardState.WaterPacket.new(_next_packet_id, pos, PartRegistry.State.WATER, dir, PartRegistry.WATER_MASS_G, temp_c)
 	_next_packet_id += 1
@@ -101,181 +147,59 @@ func step_tick() -> void:
 		return
 
 	current_tick += 1
-	var occupied: Dictionary = {}
-	for pkt in packets:
-		pkt.prev_pos = pkt.pos
-		occupied[pkt.pos] = pkt
-
-	var processed_ids: Dictionary = {}
-	_emit_queued_boiler_steam(processed_ids, occupied)
-	_spawn_tank_packets(occupied)
-	ThermalRules.process_inlet_reactions(self, processed_ids, occupied)
-
-	_resolve_lockstep_move(processed_ids, false)
-	_resolve_lockstep_move(processed_ids, true)
+	LayerPumpSolver.ensure_layers(self, max_layers)
+	var saved_idx := active_layer_idx
+	LayerPumpSolver.save_active_layer(self)
+	for i in range(max_layers):
+		LayerPumpSolver.load_layer(self, i)
+		var occupied: Dictionary = {}
+		for pkt in packets:
+			pkt.prev_pos = pkt.pos
+			occupied[pkt.pos] = pkt
+		var processed_ids: Dictionary = {}
+		_emit_queued_boiler_steam(processed_ids, occupied)
+		_spawn_tank_packets(occupied)
+		ThermalRules.process_inlet_reactions(self, processed_ids, occupied)
+		FlowSolver.resolve_lockstep_move(self, processed_ids, false)
+		FlowSolver.resolve_lockstep_move(self, processed_ids, true)
+		BlockThermalSolver.step(self)
+		LayerPumpSolver.save_active_layer(self)
+	LayerPumpSolver.load_layer(self, saved_idx)
+	LayerPumpSolver.step_intermediate_pumps(self)
 
 	tick_completed.emit(current_tick, power_score, packets)
 	if not infinite_mode and current_tick >= max_ticks:
 		simulation_finished.emit(power_score, power_score >= target_quota)
 
 
-func _packet_bucket(pkt: BoardState.WaterPacket) -> int:
-	if pkt.in_pipe:
-		return 0
-	return 2 if pkt.state == PartRegistry.State.STEAM else 1
-
-
-func _resolve_lockstep_move(processed_ids: Dictionary, superheated_second_step: bool) -> void:
-	var intended: Dictionary = {} # id -> Vector2i
-	var exiting: Dictionary = {} # id -> bool
-	var occ_by_bucket_pos: Dictionary = {} # Vector3i(x, y, bucket) -> WaterPacket
-	var liquid_vol: Dictionary = {} # Vector2i -> int mL
-	var gas_vol: Dictionary = {} # Vector2i -> int mL
-
-	for pkt in packets:
-		occ_by_bucket_pos[Vector3i(pkt.pos.x, pkt.pos.y, _packet_bucket(pkt))] = pkt
-		if not pkt.in_pipe:
-			if pkt.state == PartRegistry.State.STEAM:
-				gas_vol[pkt.pos] = int(gas_vol.get(pkt.pos, 0)) + pkt.get_volume_ml()
-			else:
-				liquid_vol[pkt.pos] = int(liquid_vol.get(pkt.pos, 0)) + pkt.get_volume_ml()
-
-	for pkt in packets:
-		if pkt.stalled or processed_ids.has(pkt.id):
-			intended[pkt.id] = pkt.pos
-			continue
-		if superheated_second_step and not (pkt.superheated and pkt.state == PartRegistry.State.STEAM):
-			intended[pkt.id] = pkt.pos
-			continue
-		if not superheated_second_step and pkt.trapped_ticks > 0:
-			pkt.trapped_ticks -= 1
-			if pkt.trapped_ticks > 0:
-				machine_triggered.emit(pkt.pos, "pressure_valve", "charge")
-				intended[pkt.id] = pkt.pos
-				continue
-			pkt.power_mult = 3
-			machine_triggered.emit(pkt.pos, "pressure_valve", "release")
-		elif superheated_second_step and pkt.trapped_ticks > 0:
-			intended[pkt.id] = pkt.pos
-			continue
-
-		if pkt.in_pipe and not board.pipe_layer.has(pkt.pos):
-			pkt.in_pipe = false
-
-		var move_dir := Vector2i.ZERO
-		if pkt.in_pipe:
-			move_dir = FlowSolver.compute_move_dir(pkt, board, flow_map, t_split_dirs, _t_split_rr)
-		else:
-			move_dir = FlowSolver.open_air_move_dir(pkt, board, liquid_vol, gas_vol, current_tick)
-		var target := pkt.pos + move_dir
-		if not board.is_in_bounds(target):
-			exiting[pkt.id] = true
-		else:
-			intended[pkt.id] = target
-
-	# 1. Head-on swap collision check (same bucket only)
-	for pkt in packets:
-		if exiting.has(pkt.id) or intended[pkt.id] == pkt.pos:
-			continue
-		var tgt: Vector2i = intended[pkt.id]
-		var key := Vector3i(tgt.x, tgt.y, _packet_bucket(pkt))
-		if occ_by_bucket_pos.has(key):
-			var other: BoardState.WaterPacket = occ_by_bucket_pos[key]
-			if not exiting.has(other.id) and intended[other.id] == pkt.pos:
-				intended[pkt.id] = pkt.pos
-				intended[other.id] = other.pos
-
-	# 2. Competing merge collision check (same bucket only)
-	var target_groups: Dictionary = {} # Vector3i -> Array[BoardState.WaterPacket]
-	for pkt in packets:
-		if exiting.has(pkt.id) or intended[pkt.id] == pkt.pos:
-			continue
-		var tgt: Vector2i = intended[pkt.id]
-		var bkey := Vector3i(tgt.x, tgt.y, _packet_bucket(pkt))
-		if not target_groups.has(bkey):
-			target_groups[bkey] = []
-		(target_groups[bkey] as Array).append(pkt)
-	for bkey in target_groups.keys():
-		var group: Array = target_groups[bkey]
-		if group.size() <= 1:
-			continue
-		for c in group:
-			intended[c.id] = c.pos
-
-	# 3. Backpressure chain propagation (same bucket only)
-	var changed := true
-	while changed:
-		changed = false
-		var blocked_cells: Dictionary = {}
-		for pkt in packets:
-			if not exiting.has(pkt.id) and intended[pkt.id] == pkt.pos:
-				blocked_cells[Vector3i(pkt.pos.x, pkt.pos.y, _packet_bucket(pkt))] = true
-		for pkt in packets:
-			if not exiting.has(pkt.id) and intended[pkt.id] != pkt.pos:
-				var t: Vector2i = intended[pkt.id]
-				if blocked_cells.has(Vector3i(t.x, t.y, _packet_bucket(pkt))):
-					intended[pkt.id] = pkt.pos
-					changed = true
-
-	# 4. Commit non-overlapping moves
-	var next_packets: Array[BoardState.WaterPacket] = []
-	for pkt in packets:
-		if exiting.has(pkt.id):
-			continue
-		var tgt: Vector2i = intended[pkt.id]
-		if tgt != pkt.pos:
-			if t_split_dirs.has(pkt.pos):
-				_t_split_rr[pkt.pos] = int(_t_split_rr.get(pkt.pos, 0)) + 1
-			pkt.last_dir = tgt - pkt.pos
-			pkt.pos = tgt
-			pkt.idle_ticks = 0
-			if pkt.in_pipe and not board.pipe_layer.has(tgt):
-				pkt.in_pipe = false
-			var machine := board.get_machine(pkt.pos)
-			if machine != null and machine.part_id == "pressure_valve" and pkt.in_pipe and board.pipe_layer.has(pkt.pos) and pkt.power_mult < 3:
-				pkt.trapped_ticks = 3
-				machine_triggered.emit(pkt.pos, "pressure_valve", "charge")
-		elif not pkt.in_pipe:
-			pkt.idle_ticks += 1
-			var m_here := board.get_machine_at(pkt.pos)
-			if pkt.state == PartRegistry.State.STEAM and pkt.pos.y <= board.unlocked_rect.position.y and pkt.idle_ticks >= 1:
-				if m_here == null or (m_here.part_id != "condenser" and m_here.part_id != "turbine"):
-					continue
-			if pkt.state == PartRegistry.State.WATER and pkt.pos.y >= board.unlocked_rect.end.y - 1 and pkt.idle_ticks >= 2:
-				if m_here == null or (m_here.part_id != "pump" and m_here.part_id != "boiler" and m_here.part_id != "overclock_boiler"):
-					continue
-		else:
-			pkt.idle_ticks = 0
-		next_packets.append(pkt)
-	packets = next_packets
-
-
 func _spawn_tank_packets(occupied: Dictionary) -> void:
-	if current_tick == 1:
-		_pending_tank_spawns.clear()
-		var sorted_positions := board.machine_layer.keys()
-		sorted_positions.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
-			return a.y < b.y or (a.y == b.y and a.x < b.x)
-		)
-		for pos in sorted_positions:
-			var part: BoardState.PartInstance = board.machine_layer[pos]
-			if part.part_id == "water_tank" and packets.size() < MAX_PACKETS:
-				_spawn_water_at(pos, occupied)
-	elif not _pending_tank_spawns.is_empty():
-		for pos in _pending_tank_spawns:
-			var part := board.get_machine(pos)
-			if part != null and part.part_id == "water_tank" and packets.size() < MAX_PACKETS:
-				_spawn_water_at(pos, occupied)
-		_pending_tank_spawns.clear()
+	var sorted_positions := board.machine_layer.keys()
+	sorted_positions.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		return a.y < b.y or (a.y == b.y and a.x < b.x)
+	)
+	for pos: Vector2i in sorted_positions:
+		var part: BoardState.PartInstance = board.machine_layer[pos]
+		if part.part_id != "water_tank" or packets.size() >= MAX_PACKETS:
+			continue
+		if not tank_reserves.has(pos):
+			tank_reserves[pos] = 1000000.0
+		var rem := float(tank_reserves[pos])
+		if rem > 0.0 and not occupied.has(pos):
+			var has_pipe_out := flow_map.has(pos)
+			var flow := minf(rem, 1000.0 if has_pipe_out else 2000.0)
+			tank_reserves[pos] = rem - flow
+			_spawn_water_at(pos, occupied, int(round(flow)))
+	_pending_tank_spawns.clear()
 
 
-func _spawn_water_at(pos: Vector2i, occupied: Dictionary) -> void:
+func _spawn_water_at(pos: Vector2i, occupied: Dictionary, mass_g: int = PartRegistry.WATER_MASS_G) -> void:
 	if occupied.has(pos):
 		return
 	machine_triggered.emit(pos, "water_tank", "spawn")
 	var has_pipe_out := flow_map.has(pos)
 	var init_dir: Vector2i = flow_map[pos] if has_pipe_out else Vector2i(0, 1)
 	var pkt := create_water_packet(pos, init_dir, 25.0)
+	pkt.mass_g = mass_g
 	pkt.prev_pos = pos
 	pkt.in_pipe = has_pipe_out
 	packets.append(pkt)
